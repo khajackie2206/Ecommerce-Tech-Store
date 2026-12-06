@@ -8,7 +8,7 @@ Lộ trình bám theo giáo trình **"NestJS cơ bản cho người mới bắt 
 
 File này được cập nhật sau mỗi phần học. Làm xong phần nào thì đánh dấu `[x]` ở bảng tiến độ. Cách cài đặt và chạy cho cả team nằm ở [README.md](../README.md).
 
-**Quy ước:** comment trong code và commit message viết bằng **tiếng Anh**. Phần giải thích trong file này viết bằng tiếng Việt. Chữ hiển thị trên giao diện viết bằng tiếng Việt.
+**Quy ước:** comment trong code và commit message viết bằng **tiếng Anh**. Phần giải thích trong file này viết bằng tiếng Việt. Chữ hiển thị trên giao diện viết bằng tiếng Việt, bản tiếng Anh nằm trong `web/src/i18n/en/` (xem [Tính năng mở rộng](#tính-năng-mở-rộng-ngoài-lộ-trình-14-phần)).
 
 ## Tiến độ
 
@@ -29,7 +29,7 @@ File này được cập nhật sau mỗi phần học. Làm xong phần nào th
 | [ ] | 13 | Báo cáo doanh thu, sản phẩm bán chạy, dashboard biểu đồ | Nâng cao |
 | [ ] | 14 | Migration thay cho `synchronize`, CI, triển khai | Nâng cao |
 
-Mục lục: [Tổng quan](#tổng-quan) · [Phần 1](#phần-1-chạy-source-dựng-sẵn-và-đọc-hiểu) · [Phần 2 trở đi](#phần-2-trở-đi-học-theo-task-trên-github)
+Mục lục: [Tổng quan](#tổng-quan) · [Phần 1](#phần-1-chạy-source-dựng-sẵn-và-đọc-hiểu) · [Phần 2 trở đi](#phần-2-trở-đi-học-theo-task-trên-github) · [Tính năng mở rộng](#tính-năng-mở-rộng-ngoài-lộ-trình-14-phần)
 
 ---
 
@@ -54,11 +54,13 @@ Mục lục: [Tổng quan](#tổng-quan) · [Phần 1](#phần-1-chạy-source-d
 - Lọc sản phẩm theo hãng và khoảng giá, tìm kiếm, sắp xếp theo giá hoặc mới nhất.
 - Trang chi tiết sản phẩm: chọn phiên bản (màu, dung lượng), xem giá và tình trạng còn hàng.
 - Giỏ hàng, đặt hàng (thanh toán khi nhận hàng), xem lịch sử đơn.
+- Đổi ảnh đại diện, chuyển giao diện tiếng Việt/tiếng Anh, hỏi chatbot (tìm sản phẩm, hỏi giao hàng, đổi trả).
 
 **Quản trị (admin):**
 - Quản lý danh mục, hãng, sản phẩm, phiên bản, ảnh.
 - Xử lý đơn hàng: xác nhận → đang giao → hoàn thành / huỷ.
 - Báo cáo doanh thu, sản phẩm bán chạy.
+- Đổi banner trang chủ theo đợt khuyến mãi, hẹn ngày tự hiện/tự ẩn.
 
 ### Kiến trúc
 
@@ -84,13 +86,14 @@ Trình duyệt ──► http://localhost:8080  (container web: nginx phục v�
 ### Database dự kiến (mỗi phần thêm dần)
 
 ```
-Users           Id, Email, PasswordHash, FullName, Phone, Role (customer | admin)
+Users           Id, Email, PasswordHash, FullName, Phone, Role (customer | admin), AvatarUrl
 Categories      Id, Name, Slug                       -- Điện thoại, Laptop, Tablet...
 Brands          Id, Name, Slug, LogoUrl              -- Apple, Samsung, Xiaomi, Dell...
 Products        Id, Name, Slug, CategoryId, BrandId, Description, Specs, ThumbnailUrl, IsActive
 ProductVariants Id, ProductId, Sku, Color, Storage, Price, SalePrice, Stock
 Orders          Id, UserId, Status, Total, ShippingName, ShippingPhone, ShippingAddress, CreatedAt
 OrderItems      Id, OrderId, VariantId, ProductName, VariantName, Price, Quantity
+Banners         Id, Title, TitleEn, Subtitle, SubtitleEn, ImageUrl, LinkUrl, SortOrder, IsActive, StartsAt, EndsAt
 ```
 
 Vài nguyên tắc sẽ gặp lại nhiều lần:
@@ -568,4 +571,199 @@ Luồng làm một task: nhận task (Assignees) → kéo sang **In progress** �
 
 Lưu ý khi pull code Phần 7 về: thêm `JWT_SECRET` và `JWT_EXPIRES_IN` vào `.env` của mình (xem `.env.example`), thiếu là API không khởi động.
 
-<!-- Phần 8 sẽ được thêm vào đây khi học tới -->
+---
+
+## Tính năng mở rộng (ngoài lộ trình 14 phần)
+
+Phần này ghi lại các tính năng làm thêm sau khi xong lộ trình. Không cần gõ lại từng dòng như các phần trước: đọc để hiểu **vì sao làm như vậy**, rồi mở file được nhắc tới trong repo để xem đầy đủ.
+
+| Issue / PR | Nội dung |
+|---|---|
+| #24–#41 → PR #64 | Dựng giao diện cửa hàng và trang quản trị (các task giao diện Phần 9–13) |
+| #65 → PR #66 | Giao diện tông đỏ kiểu CellphoneS, 43 sản phẩm mẫu có mô tả, hình minh hoạ tự vẽ (SVG) |
+| #67 → PR #68 | Ảnh sản phẩm thật, chuyển tiếng Việt/tiếng Anh, banner đổi được, ảnh đại diện, chatbot |
+
+### Cập nhật database khi pull code #67 về
+
+#67 thêm bảng `Banners` và cột `Users.avatarUrl`. Database cũ chưa có, nên API sẽ báo lỗi SQL. Chọn một trong hai cách:
+
+```powershell
+nvm use 22.23.4       # bắt buộc Node 22: Node 20 làm argon2 bị crash
+npm run db:upgrade    # thêm bảng/cột còn thiếu, GIỮ dữ liệu cũ
+# hoặc
+npm run db:reset      # tạo lại toàn bộ + dữ liệu mẫu (MẤT đơn hàng đã có)
+```
+
+`database/upgrade.sql` chạy bao nhiêu lần cũng được (**idempotent**), vì nó hỏi trước khi tạo:
+
+```sql
+IF COL_LENGTH('Users', 'avatarUrl') IS NULL
+  ALTER TABLE Users ADD avatarUrl NVARCHAR(500) NULL;
+IF OBJECT_ID('Banners', 'U') IS NULL
+  EXEC('CREATE TABLE Banners (...)');
+```
+
+> Vì sao bọc `CREATE TABLE` trong `EXEC('...')`? SQL Server biên dịch **cả batch** (đoạn giữa hai chữ `GO`) trước khi chạy dòng nào. Lệnh nằm trong batch mà nhắc tới bảng/cột chưa có (ví dụ thêm sau này một câu `UPDATE` dùng cột mới ngay dưới `ALTER TABLE`) có thể làm cả batch lỗi từ bước biên dịch. Chuỗi trong `EXEC` chỉ được biên dịch lúc nó thật sự chạy, nên an toàn hơn. Mỗi bước cũng được tách bằng `GO` riêng vì lý do này.
+
+### 1. Ảnh sản phẩm thật (Wikimedia Commons)
+
+**Vấn đề:** ảnh trên web của hãng hay của các cửa hàng (CellphoneS, TGDĐ...) đều có bản quyền. Lấy về dùng, kể cả cho dự án học, là vi phạm.
+
+**Cách làm:** chỉ dùng ảnh trên [Wikimedia Commons](https://commons.wikimedia.org) có **giấy phép tự do**:
+
+| Giấy phép | Được dùng không? | Điều kiện |
+|---|---|---|
+| CC0 | Có | Không cần ghi gì (vẫn nên ghi) |
+| CC BY 4.0 | Có | **Phải ghi tên tác giả**, giấy phép, nguồn |
+| CC BY-SA 4.0 | Có | Như CC BY, và nếu chỉnh sửa ảnh thì bản sửa cũng phải dùng CC BY-SA |
+
+- `web/scripts/fetch-commons-photos.mjs` có bảng `slug sản phẩm → tên file trên Commons`. Mỗi file đã được chọn bằng tay và mở ra xem để chắc đúng model. Script hỏi API công khai của Commons (không cần key), tải ảnh về `web/public/images/photos/` và ghi `credits.json` (tác giả, giấy phép, link nguồn).
+- 25/43 sản phẩm có ảnh thật. Sản phẩm không tìm được ảnh tự do đúng model thì giữ hình vẽ, không lấy ảnh "gần giống".
+- Nghĩa vụ ghi tên tác giả được làm ở 2 chỗ: trang **`/nguon-anh`** (link ở footer) và dòng chú thích nhỏ dưới ảnh trên trang chi tiết.
+- `seed.sql`: sản phẩm có ảnh thật thì ảnh thật làm thumbnail và đứng đầu gallery (`sortOrder = 0`), các hình vẽ vẫn là ảnh phụ.
+
+### 2. Chuyển tiếng Việt / tiếng Anh
+
+Có hai nửa: **server dịch thông báo lỗi**, **web dịch giao diện**.
+
+#### 2a. Server: dịch thông báo lỗi theo `Accept-Language`
+
+Toàn bộ code vẫn ném lỗi bằng tiếng Việt như cũ. Không sửa hàng trăm chỗ `throw`, mà thêm **một filter toàn cục** đứng ở cửa ra: lỗi nào đi ra cũng qua đây, và nếu client xin tiếng Anh thì đổi chữ.
+
+```ts
+// server/src/common/filters/http-exception.filter.ts
+@Catch(HttpException)
+export class HttpExceptionFilter implements ExceptionFilter {
+  catch(exception: HttpException, host: ArgumentsHost): void {
+    sendHttpError(host, exception); // translates the body, keeps { message, error, statusCode }
+  }
+}
+```
+
+- `requestLang()` đọc header: `Accept-Language: en` hoặc `en-US,en;q=0.9` → tiếng Anh; còn lại → tiếng Việt.
+- Từ điển ở `server/src/common/i18n/en-messages.ts`:
+  - `EN_MESSAGES`: câu cố định → tiếng Anh.
+  - `EN_PATTERNS`: câu có giá trị bên trong, dùng regex để giữ lại giá trị. Ví dụ `Không tìm thấy sản phẩm id=5` → `Product id=5 not found`.
+- Câu nào chưa có trong từ điển thì gửi nguyên tiếng Việt. Quên dịch một câu không làm hỏng gì.
+- `SqlExceptionFilter` cũng gửi lỗi qua `sendHttpError`, nên lỗi SQL cũng được dịch.
+
+Thử bằng PowerShell:
+
+```powershell
+curl.exe -s http://localhost:3000/api/v1/auth/me -H "Accept-Language: en"
+# {"message":"Please log in","error":"Unauthorized","statusCode":401}
+```
+
+> **Câu hỏi hay gặp:** NestJS có thư viện `@nestjs/i18n`, sao không dùng? Thư viện đó bắt đổi mọi thông báo thành key (`'errors.notFound'`), tức là sửa toàn bộ code đã viết từ Phần 2. Ở đây từ điển "câu Việt → câu Anh" đủ dùng và không động vào code cũ. Dự án mới từ đầu thì nên cân nhắc thư viện.
+
+#### 2b. Web: i18next, key chính là câu tiếng Việt
+
+Thư viện: `i18next` + `react-i18next`. Thiết lập ở `web/src/i18n/index.ts`.
+
+```tsx
+const { t } = useTranslation()
+<button>{t('Thêm vào giỏ')}</button>                    // EN: "Add to cart"
+<p>{t('Còn {{n}} sản phẩm', { n: variant.stock })}</p>  // EN: "{{n}} in stock"
+```
+
+- **Key là chính câu tiếng Việt.** Tiếng Việt không cần file từ điển: không tìm thấy key thì i18next hiện nguyên key. Chỉ cần `web/src/i18n/en/*.json` (`common`, `shop`, `admin`) dạng `{ "Thêm vào giỏ": "Add to cart" }`. Đọc code vẫn thấy ngay chữ hiện trên màn hình.
+- `keySeparator: false`, `nsSeparator: false`: mặc định i18next coi `.` và `:` trong key là dấu phân cấp. Key của mình là câu văn có dấu chấm, nên phải tắt.
+- **Không đặt tên biến là `count`.** `t('...', { count: 3 })` làm i18next đi tìm key số nhiều (`..._one`, `..._other`). Dùng `n`, `name`, `price`...
+- **Hằng số ngoài component** (mảng menu, bảng nhãn trạng thái): `t()` chỉ chạy được trong component. Bọc chữ bằng `tk('...')` (hàm trả về nguyên chữ, chỉ để đánh dấu), lúc render mới `t(LABEL)`.
+- **Một từ Việt, hai nghĩa Anh:** "Xoá" trong giỏ hàng là "Remove", ở admin là "Delete". Dùng context: `t('Xoá', { context: 'cart' })` đọc key `Xoá_cart`, không có thì quay về `Xoá`.
+- **Dữ liệu từ database không dịch:** tên, mô tả sản phẩm, tên khách... Riêng 4 tên danh mục thì dịch bằng `t(category.name)`.
+- Giá và ngày: `web/src/lib/format.ts` (`formatPrice`, `formatDateTime`...) tự chọn `vi-VN` hoặc `en-US` theo ngôn ngữ đang dùng.
+- `api.ts` gửi `Accept-Language` theo ngôn ngữ đang chọn → lỗi từ server cũng ra đúng ngôn ngữ (nối với 2a).
+- **Đổi ngôn ngữ thì cả app vẽ lại:** `formatPrice` là hàm thường, không tự biết ngôn ngữ vừa đổi. `LanguageRoot` bọc `<App>` bằng `key={i18n.language}`. Key đổi thì React dựng lại toàn bộ bên trong. Giỏ hàng, đăng nhập, cache API nằm phía trên nên không mất.
+- **Kiểm tra quên dịch:** `npm run i18n:check` (trong `web/`) báo:
+  - key thiếu bản tiếng Anh;
+  - chữ tiếng Việt còn sót ngoài `t()`/`tk()`, kèm số dòng.
+
+  Thêm chữ mới trên giao diện thì chạy lệnh này trước khi tạo PR.
+
+### 3. Banner trang chủ đổi được
+
+**Bảng `Banners`:** tiêu đề, mô tả, chữ trên nút (mỗi thứ có cột `...En` cho tiếng Anh), ảnh, link, thứ tự, bật/tắt, `startsAt`/`endsAt`.
+
+- `CONSTRAINT CK_Banners_dates CHECK (startsAt IS NULL OR endsAt IS NULL OR endsAt > startsAt)`: database tự chặn ngày kết thúc trước ngày bắt đầu. Service cũng kiểm tra để trả lỗi 400 dễ hiểu.
+
+**Hai nhóm API cho hai đối tượng:**
+
+| API | Ai gọi | Trả về |
+|---|---|---|
+| `GET /banners` (`@Public`) | Trang chủ | Chỉ banner đang bật **và** đang trong khoảng ngày |
+| `/admin/banners` (`@Roles('admin')`) | Trang quản trị | Tất cả, kể cả ẩn và hết hạn; thêm, sửa, xoá, upload ảnh |
+
+Lọc "đang trong khoảng ngày" bằng query builder. `NULL` nghĩa là không giới hạn:
+
+```ts
+.where('b.isActive = 1')
+.andWhere('(b.startsAt IS NULL OR b.startsAt <= :now)', { now })
+.andWhere('(b.endsAt IS NULL OR b.endsAt > :now)', { now })
+```
+
+Nhờ vậy admin có thể soạn trước banner Tết, đặt ngày, rồi để nó **tự hiện và tự ẩn**, không ai phải thức lúc 0 giờ để bật.
+
+**Lưu file upload: `server/src/uploads/uploads.service.ts`** (dùng chung cho banner và avatar):
+- **Không dùng tên file của người dùng**, đặt tên ngẫu nhiên `randomUUID()`. Tên gốc có thể chứa `../` (ghi ra ngoài thư mục), dấu tiếng Việt, hoặc trùng với file khác.
+- Khi xoá chỉ xoá đường dẫn bắt đầu bằng `/uploads/` và không có `..`. Ảnh mẫu `/images/...` hay link `https://...` thì không đụng tới.
+- Kiểm tra ảnh bằng **nội dung file** (`FileTypeValidator`), không tin đuôi `.jpg`: file text đổi tên thành `.jpg` vẫn bị từ chối.
+
+**Web:**
+- `HomeBanner` lấy `GET /banners`. Không có banner nào đang chạy (hoặc API lỗi) thì quay về slider sản phẩm nổi bật như cũ, nên trang chủ không bao giờ trống.
+- Ảnh dùng `object-cover object-right`: màn hình hẹp thì cắt bớt bên trái, phần sản phẩm vẽ bên phải vẫn còn. Chữ đặt ở nửa trái, có lớp nền tối mờ phía sau để đọc được trên ảnh sáng.
+- Trang **Admin > Banner**: danh sách có nhãn trạng thái (Đang hiển thị / Chờ đến ngày / Đã hết hạn / Đang ẩn), form có **xem trước** cả hai ngôn ngữ.
+- Ô `<input type="datetime-local">` cho giá trị giờ địa phương không có múi giờ (`2026-12-20T08:00`). Gửi lên phải đổi sang UTC: `new Date(value).toISOString()`. Hiện ra thì làm ngược lại. Database lưu UTC (nhớ `useUTC: true` ở Phần 2).
+- Hình banner mẫu do `web/scripts/generate-banner-images.mjs` vẽ (`npm run banners`).
+
+### 4. Ảnh đại diện
+
+`POST /auth/me/avatar` (multipart, field `file`) và `DELETE /auth/me/avatar`. Cả hai trả về user đã cập nhật.
+
+**Một lỗi bảo mật suýt mắc** (đáng nhớ nhất trong #67):
+
+```ts
+// WRONG: leaks passwordHash
+return { ...user, avatarUrl: url };
+
+// RIGHT: change the entity itself
+user.avatarUrl = url;
+return user;
+```
+
+`{ ...user }` tạo ra một **object thường**, không còn là `User`. `ClassSerializerInterceptor` (Phần 7) chỉ áp dụng `@Exclude()` cho object thuộc class `User`. Object thường đi qua nguyên vẹn, kèm cả `passwordHash`. Test e2e `test/avatar.e2e-spec.ts` có dòng `expect(res.body).not.toHaveProperty('passwordHash')` để giữ lỗi này không quay lại.
+
+Web: upload xong, `AuthProvider` có thêm `updateUser(user)` gọi `queryClient.setQueryData(['me'], user)`. Header đổi avatar ngay, không cần gọi lại `/auth/me`.
+
+### 5. Chatbot (theo kịch bản, không dùng AI)
+
+`POST /api/v1/chat` với body `{ "message": "...", "lang": "vi" | "en" }`, không cần đăng nhập. Nút chat nổi ở góc phải mọi trang shop.
+
+**Vì sao không gọi AI (ChatGPT, Claude...)?** Cần API key, tốn tiền theo lượt, và có thể "bịa" giá hoặc chính sách. Chatbot kịch bản miễn phí, trả lời đúng 100% những gì mình viết sẵn, đủ cho nhu cầu hỏi đáp của một cửa hàng. Sau này muốn nâng cấp thì chỉ thay `ChatService`, giữ nguyên API và widget.
+
+Các bước xử lý một câu hỏi (`server/src/chat/`):
+
+```
+"Laptop dưới 20 TRIỆU!"
+  1. normalize   → "laptop duoi 20 trieu"         bỏ dấu, chữ thường: gõ không dấu vẫn hiểu
+  2. Hỏi đáp?    → không chứa "giao hàng", "đổi trả", "thanh toán"...
+  3. parsePrice  → maxPrice = 20.000.000          "dưới/trên/từ...đến/tầm", "tr/triệu/k"
+  4. readPlan    → category = laptop              + hãng, rẻ/cao cấp, gaming, từ còn lại
+  5. search      → ProductsService.findAll(...)   dùng lại service của trang sản phẩm
+  6. xếp hạng    → giữ sản phẩm có tên trùng nhiều từ nhất với câu hỏi
+```
+
+- **Thứ tự quan trọng:** câu hỏi đáp được xét trước tìm sản phẩm. "Phí ship laptop" là hỏi phí ship, không phải tìm laptop. "Số điện thoại shop" là hỏi liên hệ, không phải tìm điện thoại.
+- **So từ nguyên vẹn:** `hasPhrase('chi oi', ['hi'])` là `false`. Nếu so chuỗi con thì "chị" bị hiểu thành "hi" (chào).
+- **Số không có đơn vị:** "iphone 17" là tên model, không phải giá. Chỉ coi là giá khi có từ khoá ("dưới 10") hoặc đơn vị tiền ("10tr", "500k"). Regex có `(?<![a-z0-9])` để "s25", "a56" không bị đọc thành 25, 56.
+- **Tên không nói thẳng loại hàng:** "tai nghe" phải ra cả AirPods và Galaxy Buds, "gaming" phải ra ROG, Legion, Nitro, Victus. Bảng `NAME_HINTS` ghi những liên kết này.
+- Unit test ở `chat-text.spec.ts` và `chat.service.spec.ts`. Muốn bot hiểu thêm câu mới thì **viết test trước** (câu hỏi → kết quả mong muốn), rồi mới sửa từ khoá.
+
+Widget (`web/src/components/ChatWidget.tsx`): gợi ý bấm nhanh, thẻ sản phẩm bấm được, lịch sử chat lưu trong `sessionStorage` (chuyển trang vẫn còn, đóng tab thì mất).
+
+### Bài tập (tuỳ chọn)
+
+1. Thêm câu trả lời cho câu hỏi "giờ mở cửa" / "opening hours" vào chatbot. Viết test trong `chat.service.spec.ts` trước, chạy cho đỏ, rồi sửa `FAQ_WORDS` và `TEXTS` cho xanh.
+2. Thêm một chữ mới lên giao diện (ví dụ dòng "Hàng chính hãng" trên thẻ sản phẩm). Chạy `npm run i18n:check` để thấy nó báo thiếu, rồi thêm bản tiếng Anh vào `en/shop.json`.
+3. Vào Admin > Banner, tạo banner "Flash sale cuối tuần" với ngày kết thúc là 5 phút sau. Đợi 5 phút, tải lại trang chủ: banner phải tự biến mất. Đọc lại `findActive()` để hiểu vì sao.
+4. Gọi `PATCH /api/v1/admin/banners/<id>` với `startsAt` sau `endsAt` bằng Swagger (`/api/docs`). Lỗi 400 đến từ service hay từ `CHECK` trong database? Thử thêm header `Accept-Language: en`.
