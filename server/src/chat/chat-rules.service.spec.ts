@@ -208,6 +208,24 @@ describe('ChatRulesService', () => {
       ]);
     });
 
+    it('gives the contact links for Claude answers only when the shop is asked about', async () => {
+      settings = {
+        facebookUrl: 'https://facebook.com/techstore',
+        messengerUrl: '',
+        zaloUrl: 'https://zalo.me/123',
+      };
+      const input = { lang: 'vi' as const, history: [] };
+      expect(
+        await service.contactLinks({ ...input, message: 'shop có zalo không' }),
+      ).toEqual([
+        { label: 'Chat qua Zalo', url: 'https://zalo.me/123' },
+        { label: 'Fanpage Facebook', url: 'https://facebook.com/techstore' },
+      ]);
+      expect(
+        await service.contactLinks({ ...input, message: 'laptop gaming' }),
+      ).toEqual([]);
+    });
+
     it('links order questions to the order page', async () => {
       const reply = await ask('kiem tra don hang');
       expect(reply.links).toEqual([

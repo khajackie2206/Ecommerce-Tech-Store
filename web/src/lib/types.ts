@@ -250,3 +250,14 @@ export type ShopSettings = {
   messengerUrl: string
   zaloUrl: string
 }
+
+// One saved address of GET /addresses (address.entity.ts)
+export type Address = {
+  id: number
+  recipientName: string
+  phone: string
+  addressLine: string
+  isDefault: boolean
+  createdAt: string
+  updatedAt: string
+}

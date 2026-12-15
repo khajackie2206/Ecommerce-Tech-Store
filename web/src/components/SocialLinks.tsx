@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { tk } from '../i18n/index.ts'
 import { useShopSettings } from '../lib/queries.ts'
 import type { ShopSettings } from '../lib/types.ts'
-import { FacebookIcon, MessengerIcon, ZaloIcon } from './Icons.tsx'
+import { FacebookIcon, MessengerIcon, ZaloIcon } from './BrandIcons.tsx'
 
 // The shop's chat apps, in display order. The links come from the admin page "Cài đặt";
 // a link left empty there is simply not shown.

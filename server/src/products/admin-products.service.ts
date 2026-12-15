@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Like, Repository, type FindOptionsWhere } from 'typeorm';
+import { ILike, Repository, type FindOptionsWhere } from 'typeorm';
 import type { Paginated } from '../common/dto/pagination-query.dto.js';
 import type {
   CreateProductDto,
@@ -34,8 +34,8 @@ export class AdminProductsService {
     // Array in `where` = OR: name LIKE ... OR slug LIKE ...
     const where = q
       ? [
-          { ...base, name: Like(`%${q}%`) },
-          { ...base, slug: Like(`%${q}%`) },
+          { ...base, name: ILike(`%${q}%`) },
+          { ...base, slug: ILike(`%${q}%`) },
         ]
       : base;
 
@@ -76,13 +76,13 @@ export class AdminProductsService {
   async update(id: number, dto: UpdateProductDto): Promise<Product> {
     await this.findOne(id); // 404 for an unknown product
     if (dto.slug !== undefined) await this.ensureSlugIsFree(dto.slug, id);
-    // UPDATE Products SET <only the sent columns> WHERE id = @0
+    // UPDATE "Products" SET <only the sent columns> WHERE id = $1
     await this.productsRepo.update({ id }, dto);
     return this.findOne(id); // read it back: updatedAt, relations
   }
 
   // Real DELETE. A product that was ever ordered can't be deleted:
-  // FK_OrderItems_ProductVariants blocks it (SQL error 547), and the SQL filter of
+  // FK_OrderItems_ProductVariants blocks it (PostgreSQL error 23503), and the SQL filter of
   // Part 6 answers 409 "Không thể xoá vì dữ liệu đang được sử dụng". Hide it instead.
   async remove(id: number): Promise<void> {
     const product = await this.findOne(id);
@@ -119,7 +119,7 @@ export class AdminProductsService {
     const variant = await this.variantsRepo.findOneBy({ id });
     if (!variant)
       throw new NotFoundException(`Không tìm thấy phiên bản id=${id}`);
-    await this.variantsRepo.remove(variant); // ordered before -> 547 -> 409
+    await this.variantsRepo.remove(variant); // ordered before -> 23503 -> 409
   }
 
   // Same rule as CK_ProductVariants_salePrice, but with a clear message

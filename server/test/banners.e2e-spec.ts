@@ -128,6 +128,34 @@ describe('Banners (e2e)', () => {
     expect(dates.body.message).toBe('Ngày kết thúc phải sau ngày bắt đầu');
   });
 
+  it('checks the dates of an update against the ones already saved', async () => {
+    const banner = await createBanner({
+      title: `${prefix} patch dates`,
+      startsAt: '2026-12-20T00:00:00Z',
+      endsAt: '2026-12-31T00:00:00Z',
+    });
+    const patch = (body: Record<string, unknown>) =>
+      request(app.getHttpServer())
+        .patch(`/api/v1/admin/banners/${banner.id}`)
+        .set('Authorization', admin)
+        .send(body);
+
+    // Only endsAt is sent: compared with the saved startsAt (20/12)
+    const before = await patch({ endsAt: '2026-12-19T00:00:00Z' }).expect(400);
+    expect(before.body.message).toBe('Ngày kết thúc phải sau ngày bắt đầu');
+    // Equal is not "after" either
+    await patch({ endsAt: '2026-12-20T00:00:00Z' }).expect(400);
+    // Only startsAt is sent: compared with the saved endsAt (31/12)
+    await patch({ startsAt: '2027-01-05T00:00:00Z' }).expect(400);
+
+    // Clearing the end (null = no limit) makes any start valid
+    const cleared = await patch({
+      startsAt: '2027-01-05T00:00:00Z',
+      endsAt: null,
+    }).expect(200);
+    expect((cleared.body as Banner).endsAt).toBeNull();
+  });
+
   it('uploads an image, swaps it on update and deletes it with the banner', async () => {
     const upload = await request(app.getHttpServer())
       .post('/api/v1/admin/banners/image')

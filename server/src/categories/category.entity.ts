@@ -10,7 +10,7 @@ export class Category {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ type: 'nvarchar', length: 100 })
+  @Column({ type: 'varchar', length: 100 })
   name: string;
 
   @Column({ type: 'varchar', length: 120, unique: true })
@@ -19,9 +19,9 @@ export class Category {
   @Column({ type: 'int', default: 0 })
   sortOrder: number;
 
-  @Column({ type: 'bit', default: true })
+  @Column({ type: 'boolean', default: true })
   isActive: boolean;
 
-  @CreateDateColumn({ type: 'datetime2' })
+  @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 }

@@ -6,7 +6,7 @@ import { AppModule } from './../src/app.module.js';
 import { configureApp } from './../src/app.setup.js';
 import { bearer } from './auth-helper.js';
 
-// End-to-end test: boots the real app, so SQL Server must be running (npm run db:up)
+// End-to-end test: boots the real app, so PostgreSQL must be running (npm run db:up)
 describe('AppController (e2e)', () => {
   let app: INestApplication<App>;
 

@@ -7,6 +7,7 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import type { Relation } from 'typeorm';
+import { numericTransformer } from '../../common/transformers.js';
 import { Product } from './product.entity.js';
 
 // Maps the existing ProductVariants table: a buyable option of a product,
@@ -29,28 +30,40 @@ export class ProductVariant {
   @Column({ type: 'varchar', length: 50, unique: true })
   sku: string;
 
-  @Column({ type: 'nvarchar', length: 150 })
+  @Column({ type: 'varchar', length: 150 })
   name: string;
 
-  @Column({ type: 'nvarchar', length: 50, nullable: true })
+  @Column({ type: 'varchar', length: 50, nullable: true })
   color: string | null;
 
-  @Column({ type: 'nvarchar', length: 50, nullable: true })
+  @Column({ type: 'varchar', length: 50, nullable: true })
   storage: string | null;
 
-  // DECIMAL(18,2): money is never stored as FLOAT. The mssql driver returns it as a number.
-  @Column({ type: 'decimal', precision: 18, scale: 2 })
+  // NUMERIC(18,2): money is never stored as FLOAT. The pg driver returns it as a string,
+  // numericTransformer turns it back into a number.
+  @Column({
+    type: 'decimal',
+    precision: 18,
+    scale: 2,
+    transformer: numericTransformer,
+  })
   price: number;
 
-  @Column({ type: 'decimal', precision: 18, scale: 2, nullable: true })
+  @Column({
+    type: 'decimal',
+    precision: 18,
+    scale: 2,
+    transformer: numericTransformer,
+    nullable: true,
+  })
   salePrice: number | null;
 
   @Column({ type: 'int', default: 0 })
   stock: number;
 
-  @Column({ type: 'bit', default: true })
+  @Column({ type: 'boolean', default: true })
   isActive: boolean;
 
-  @CreateDateColumn({ type: 'datetime2' })
+  @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 }

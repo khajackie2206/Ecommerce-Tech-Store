@@ -6,7 +6,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 export function setupSwagger(app: INestApplication): void {
   const config = new DocumentBuilder()
     .setTitle('TechStore API')
-    .setDescription('API bán điện thoại, laptop (NestJS + SQL Server)')
+    .setDescription('API bán điện thoại, laptop (NestJS + PostgreSQL)')
     .setVersion('0.1.0')
     // Adds the "Authorize" button: paste a JWT once, every request sends it (from Part 7)
     .addBearerAuth()

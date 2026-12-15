@@ -7,7 +7,7 @@ import { Category } from './category.entity.js';
 describe('CategoriesService', () => {
   let service: CategoriesService;
 
-  // Fake repository: unit tests run without SQL Server
+  // Fake repository: unit tests run without a database
   const fakeRepo = {
     find: vi.fn(),
     findOneBy: vi.fn(),

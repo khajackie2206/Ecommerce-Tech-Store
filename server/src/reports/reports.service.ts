@@ -42,22 +42,24 @@ export class ReportsService {
   async summary(query: ReportRangeQueryDto) {
     const range = this.toRange(query);
 
-    // One row per status present in the range. @0, @1 are parameters, never glued text
+    // One row per status present in the range. $1, $2 are parameters, never glued text.
+    // PostgreSQL: camelCase names need double quotes; ::int and ::float8 turn COUNT (bigint)
+    // and SUM (numeric) into types the pg driver returns as JS numbers, not strings.
     const byStatus: { status: OrderStatus; orders: number; total: number }[] =
       await this.dataSource.query(
-        `SELECT status, COUNT(*) AS orders, SUM(total) AS total
-         FROM Orders
-         WHERE createdAt >= @0 AND createdAt < @1
+        `SELECT status, COUNT(*)::int AS orders, SUM(total)::float8 AS total
+         FROM "Orders"
+         WHERE "createdAt" >= $1 AND "createdAt" < $2
          GROUP BY status`,
         [range.startUtc, range.endUtc],
       );
 
     const [{ itemsSold }]: { itemsSold: number }[] =
       await this.dataSource.query(
-        `SELECT COALESCE(SUM(i.quantity), 0) AS itemsSold
-       FROM OrderItems i
-       JOIN Orders o ON o.id = i.orderId
-       WHERE o.status = 'completed' AND o.createdAt >= @0 AND o.createdAt < @1`,
+        `SELECT COALESCE(SUM(i.quantity), 0)::int AS "itemsSold"
+       FROM "OrderItems" i
+       JOIN "Orders" o ON o.id = i."orderId"
+       WHERE o.status = 'completed' AND o."createdAt" >= $1 AND o."createdAt" < $2`,
         [range.startUtc, range.endUtc],
       );
 
@@ -84,15 +86,16 @@ export class ReportsService {
   async revenueByDay(query: ReportRangeQueryDto): Promise<DailyRevenue[]> {
     const range = this.toRange(query);
 
-    // CROSS APPLY computes the Vietnam date once per row, then we group by it.
-    // CONVERT(CHAR(10), date, 23) formats a DATE as 'yyyy-mm-dd'.
+    // AT TIME ZONE turns the UTC instant into Vietnam local time; ::date keeps the day.
+    // to_char(..., 'YYYY-MM-DD') formats it as text, e.g. '2026-11-01'.
     const rows: DailyRevenue[] = await this.dataSource.query(
-      `SELECT CONVERT(CHAR(10), d.day, 23) AS date,
-              COUNT(*) AS orders,
-              SUM(o.total) AS revenue
-       FROM Orders o
-       CROSS APPLY (SELECT CAST(DATEADD(HOUR, 7, o.createdAt) AS DATE) AS day) d
-       WHERE o.status = 'completed' AND o.createdAt >= @0 AND o.createdAt < @1
+      `SELECT to_char(d.day, 'YYYY-MM-DD') AS date,
+              COUNT(*)::int AS orders,
+              SUM(o.total)::float8 AS revenue
+       FROM "Orders" o
+       CROSS JOIN LATERAL
+         (SELECT (o."createdAt" AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day) d
+       WHERE o.status = 'completed' AND o."createdAt" >= $1 AND o."createdAt" < $2
        GROUP BY d.day
        ORDER BY d.day`,
       [range.startUtc, range.endUtc],
@@ -116,17 +119,17 @@ export class ReportsService {
   topProducts(query: TopProductsQueryDto): Promise<TopProduct[]> {
     const range = this.toRange(query);
     return this.dataSource.query(
-      `SELECT TOP (@2)
-              p.id AS productId, p.name, p.slug, p.thumbnailUrl,
-              SUM(i.quantity) AS quantity,
-              SUM(i.unitPrice * i.quantity) AS revenue
-       FROM OrderItems i
-       JOIN Orders o ON o.id = i.orderId
-       JOIN ProductVariants v ON v.id = i.variantId
-       JOIN Products p ON p.id = v.productId
-       WHERE o.status = 'completed' AND o.createdAt >= @0 AND o.createdAt < @1
-       GROUP BY p.id, p.name, p.slug, p.thumbnailUrl
-       ORDER BY quantity DESC, revenue DESC`,
+      `SELECT p.id AS "productId", p.name, p.slug, p."thumbnailUrl",
+              SUM(i.quantity)::int AS quantity,
+              SUM(i."unitPrice" * i.quantity)::float8 AS revenue
+       FROM "OrderItems" i
+       JOIN "Orders" o ON o.id = i."orderId"
+       JOIN "ProductVariants" v ON v.id = i."variantId"
+       JOIN "Products" p ON p.id = v."productId"
+       WHERE o.status = 'completed' AND o."createdAt" >= $1 AND o."createdAt" < $2
+       GROUP BY p.id, p.name, p.slug, p."thumbnailUrl"
+       ORDER BY quantity DESC, revenue DESC
+       LIMIT $3`,
       [range.startUtc, range.endUtc, query.limit],
     );
   }

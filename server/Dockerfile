@@ -24,5 +24,7 @@ RUN mkdir -p /app/uploads && chown node:node /app/uploads
 # Never run as root inside the container
 USER node
 EXPOSE 3000
-# Start node directly (not via npm) so it receives SIGTERM and shuts down gracefully
-CMD ["node", "dist/main.js"]
+# First bring the database up to date (runs only the migrations not run yet), then
+# start the API. "exec" replaces the shell with node (not npm), so node receives
+# SIGTERM and shuts down gracefully. A failing migration stops the container.
+CMD ["sh", "-c", "node dist/database/migrate.js && exec node dist/main.js"]

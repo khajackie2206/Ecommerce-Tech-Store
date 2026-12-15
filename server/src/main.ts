@@ -14,7 +14,7 @@ async function bootstrap() {
   // Global prefix and validation (shared with the e2e tests)
   configureApp(app);
 
-  // Run shutdown hooks (e.g. close the SQL Server connection) on Ctrl+C or SIGTERM
+  // Run shutdown hooks (e.g. close the PostgreSQL connection) on Ctrl+C or SIGTERM
   app.enableShutdownHooks();
 
   const config = app.get(ConfigService);
@@ -34,4 +34,10 @@ async function bootstrap() {
   await app.listen(port);
   Logger.log(`API is running at http://localhost:${port}/api/v1`, 'Bootstrap');
 }
-await bootstrap();
+
+// Not awaited at the top level on purpose: on Vercel the module must finish
+// loading while app.listen() is still pending, or the function hangs until timeout.
+bootstrap().catch((error: unknown) => {
+  Logger.error(error, 'Bootstrap');
+  process.exit(1);
+});

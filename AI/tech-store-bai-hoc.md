@@ -582,6 +582,10 @@ Phần này ghi lại các tính năng làm thêm sau khi xong lộ trình. Khô
 | #24–#41 → PR #64 | Dựng giao diện cửa hàng và trang quản trị (các task giao diện Phần 9–13) |
 | #65 → PR #66 | Giao diện tông đỏ kiểu CellphoneS, 43 sản phẩm mẫu có mô tả, hình minh hoạ tự vẽ (SVG) |
 | #67 → PR #68 | Ảnh sản phẩm thật, chuyển tiếng Việt/tiếng Anh, banner đổi được, ảnh đại diện, chatbot |
+| #73, #74 | Icon lucide-react, thông báo sonner |
+| #4 (fork) | Sổ địa chỉ giao hàng: React Hook Form + Zod 4 + Radix UI |
+| #13 (fork) | Database migration tự chạy khi deploy (TypeORM migrations) |
+| #11 (fork) | Tự viết DatePicker cho banner: date-fns + Radix Popover + React Hook Form `Controller` |
 
 ### Cập nhật database khi pull code #67 về
 
@@ -765,7 +769,7 @@ Widget (`web/src/components/ChatWidget.tsx`): gợi ý bấm nhanh, thẻ sản 
 
 Nâng cấp mục 5. API vẫn là `POST /api/v1/chat`, nhưng body có thêm `history` (các lượt chat trước), nên bot hiểu câu hỏi nối tiếp như "có cái nào rẻ hơn không".
 
-**Cập nhật database:** có thêm bảng `Settings`, nên sau khi pull code về chạy `npm run db:upgrade` (giữ dữ liệu) hoặc `npm run db:reset`.
+**Cập nhật database:** có thêm bảng `Settings`, nên sau khi pull code về chạy `npm run db:reset` (tạo lại bảng và dữ liệu mẫu, mất dữ liệu cũ). Database trên Neon thì chạy câu `CREATE TABLE "Settings" (...)` ở cuối `database/schema.sql` trong Neon SQL editor, không mất dữ liệu.
 
 #### 6a. Hai bộ não, một cửa vào
 
@@ -833,9 +837,11 @@ Các bảng từ khoá nằm ở `chat-words.ts`, câu trả lời hai thứ ti�
 
 #### 6d. Chống spam: rate limit
 
-Mỗi tin nhắn có thể là một lần gọi API tính tiền, nên route chat bị giới hạn bằng `@nestjs/throttler`: mặc định **20 tin/phút cho mỗi IP** (`CHAT_RATE_LIMIT`). Vượt quá thì trả 429 "Bạn nhắn hơi nhanh...".
+Mỗi tin nhắn có thể là một lần gọi API tính tiền, nên route chat bị giới hạn bằng một guard tự viết (`chat-rate-limit.guard.ts`): mặc định **20 tin/phút cho mỗi IP** (`CHAT_RATE_LIMIT`). Vượt quá thì trả 429 "Bạn nhắn hơi nhanh...".
 
-- Chỉ gắn cho chat: `ThrottlerModule` import trong `ChatModule`, `@UseGuards(ThrottlerGuard)` trên controller. Các API khác không bị ảnh hưởng.
+- Không dùng `@nestjs/throttler`: gói đó là CommonJS và `require()` `@nestjs/common` (bản 12 chỉ có ESM), nên trên Vercel server sập với `ERR_REQUIRE_ESM`.
+- Chỉ gắn cho chat: `ChatRateLimitGuard` khai báo trong `ChatModule`, `@UseGuards(ChatRateLimitGuard)` trên controller. Các API khác không bị ảnh hưởng.
+- Bộ đếm nằm trong bộ nhớ của từng instance, nên trên Vercel (nhiều instance) giới hạn chỉ gần đúng.
 - Chạy sau nginx thì `request.ip` là IP của nginx. Server đọc `X-Real-IP` **chỉ khi** request đến từ IP nội bộ (nginx). Khách gửi header giả từ ngoài vào thì bị bỏ qua.
 
 #### 6e. Đăng nhập không bắt buộc trên route `@Public`
@@ -859,7 +865,7 @@ private async optionalUserId(request: Request): Promise<string | undefined> {
 
 Không làm bot trả lời trên Facebook (cần webhook, duyệt app, server public). Thay vào đó là **nút mở chat với nhân viên** trên chính app Messenger/Zalo:
 
-- Bảng `Settings(name, value)`: lưu dạng key/value, thêm cài đặt mới không cần sửa schema. Cột tên là `name` vì `key` là từ khoá của SQL Server.
+- Bảng `Settings(name, value)`: lưu dạng key/value, thêm cài đặt mới không cần sửa schema. Cột tên là `name` vì `key` là từ khoá của SQL Server, nơi bảng này được tạo lần đầu.
 - `GET /settings` (@Public) và `PATCH /admin/settings` (@Roles('admin')). DTO chỉ nhận link `http(s)://` hoặc chuỗi rỗng (`@ValidateIf(v => v !== '')` + `@IsUrl`). Chặn được link `javascript:...`, loại link chạy code khi khách bấm.
 - Trang **Admin > Cài đặt** (`/admin/cai-dat`) để nhập link. Ô nào trống thì nút đó ẩn.
 - `SocialLinks.tsx` hiện ở hai chỗ: dải "Gặp nhân viên:" trong khung chat và cột liên hệ ở footer. Link ngoài luôn có `target="_blank" rel="noopener noreferrer"`.
@@ -867,8 +873,9 @@ Không làm bot trả lời trên Facebook (cần webhook, duyệt app, server p
 #### 6g. Bật AI
 
 ```powershell
-# server/.env (KHÔNG commit file này)
-ANTHROPIC_API_KEY=sk-ant-...   # tạo ở console.anthropic.com; để trống = chỉ dùng kịch bản
+# .env ở thư mục gốc tech-store, cùng chỗ với DB_PASSWORD (KHÔNG commit file này)
+# Trên Vercel: Project Settings > Environment Variables
+ANTHROPIC_API_KEY=sk-ant-...   # tạo ở platform.claude.com; để trống = chỉ dùng kịch bản
 CHAT_AI_MODEL=                 # trống = claude-opus-5-5
 CHAT_AI=                       # đặt "off" để tắt AI dù có key
 CHAT_RATE_LIMIT=20
@@ -876,9 +883,379 @@ CHAT_RATE_LIMIT=20
 
 Mỗi tin nhắn khi bật AI là một lần gọi API **có tính tiền**. Test AI không gọi API thật: `chat-ai.service.spec.ts` dùng client giả, trả lại các lượt đã ghi sẵn (Claude gọi tool → server chạy tool → Claude trả lời).
 
+### 7. Icon bằng lucide-react, thông báo bằng sonner
+
+Hai mục đầu của [lộ trình tech stack](lo-trinh-tech-stack.md). Cài: `npm install lucide-react sonner` (trong `web/`).
+
+#### 7a. lucide-react: thư viện icon
+
+Trước đây `components/Icons.tsx` tự vẽ 30 icon SVG. Giờ dùng lucide (hơn 1.000 icon, cùng một phong cách):
+
+```tsx
+import { ShoppingCartIcon, XIcon } from 'lucide-react'
+
+<ShoppingCartIcon />                 // 20px, theo LucideProvider bên dưới
+<XIcon className="size-6" />         // class Tailwind vẫn đổi được kích thước
+```
+
+- **Dùng tên có hậu tố `Icon`** (`UserIcon`, `SettingsIcon`). Lucide xuất cả hai tên `User` và `UserIcon`. Tên có hậu tố không đụng với kiểu dữ liệu (`type User`), đọc JSX biết ngay là icon.
+- **Tree-shaking:** chỉ những icon được `import` mới vào file build. Import 27 icon thì bundle chỉ có 27 icon, không phải cả nghìn.
+- **Đặt mặc định một lần** bằng `LucideProvider` trong `main.tsx`, thay vì truyền `size`, `strokeWidth` ở từng chỗ:
+
+  ```tsx
+  <LucideProvider size={20} strokeWidth={1.8}>
+    <App />
+  </LucideProvider>
+  ```
+
+- **Accessibility:** icon không có `aria-label` thì lucide tự gắn `aria-hidden="true"`, trình đọc màn hình bỏ qua. Nút chỉ có icon (nút đóng chat) phải có `aria-label` ở **nút**, như code đang làm.
+- **Logo thương hiệu không có trong lucide** (bản 1.x đã bỏ hết, kể cả Facebook), vì logo thuộc bản quyền của các công ty đó. Messenger, Zalo, Facebook vẫn là SVG tự vẽ trong `components/BrandIcons.tsx`.
+- Kiểu dữ liệu: một icon là `LucideIcon`, props là `LucideProps`. Ví dụ bảng `ICONS` trong `CategoryIcon.tsx`: `Record<string, LucideIcon>`.
+
+#### 7b. sonner: thông báo dạng toast
+
+```tsx
+import { toast } from 'sonner'
+
+toast.success(t('Đã lưu cài đặt.'))
+toast.success(t('Đã thêm vào giỏ (đang có {{n}} sản phẩm này)', { n }), {
+  action: { label: t('Xem giỏ hàng'), onClick: () => void navigate('/gio-hang') },
+})
+```
+
+`<Toaster />` đặt **một lần** ở `main.tsx`, bên ngoài các trang. Gọi `toast()` ở đâu cũng hiện ở đó, kể cả ngay trước khi chuyển trang: xoá sản phẩm xong, `navigate()` về danh sách, toast "Đã xoá sản phẩm" vẫn hiện ở trang danh sách.
+
+**Quy tắc dùng trong TechStore:**
+
+| Trường hợp | Hiện ở đâu | Vì sao |
+|---|---|---|
+| Thao tác thành công (lưu, xoá, thêm vào giỏ, huỷ đơn) | **Toast** | Khách không cần cuộn tìm; tự biến mất |
+| Lỗi của một ô nhập hoặc một dòng (sai định dạng, SKU trùng) | **Ngay tại chỗ** (`FormErrors`, dòng đỏ dưới hàng) | Lỗi phải nằm cạnh thứ cần sửa; toast biến mất trước khi khách kịp sửa |
+
+Ví dụ `VariantRow.tsx`: lưu thành công → toast "Đã lưu `<mã SKU>`"; lỗi → dòng đỏ ngay dưới hàng đó.
+
+**Gắn toast vào mutation của TanStack Query:** truyền `onSuccess` lúc gọi `mutate`, không phải lúc tạo hook, vì nội dung thông báo phụ thuộc chỗ gọi:
+
+```tsx
+cancelOrder.mutate(code, { onSuccess: () => toast.success(t('Đã huỷ đơn {{code}}', { code })) })
+```
+
+**Vị trí:** góc trên bên phải (góc dưới đã có nút chat), dịch xuống dưới nút giỏ hàng (`offset`, `mobileOffset`) để toast "Đã thêm vào giỏ" không che đúng con số vừa tăng.
+
+### 8. Sổ địa chỉ: React Hook Form + Zod 4 + Radix UI
+
+Issue #4 (repo fork `Thanh-Qui/Ecommerce-Tech-Store`). Khách lưu tối đa 5 địa chỉ, một địa chỉ là mặc định. Ở trang thanh toán chỉ cần chọn, không phải gõ lại. Cài (trong `web/`): `npm install react-hook-form @hookform/resolvers zod radix-ui`.
+
+**Cập nhật database:** có thêm bảng `Addresses`. Local chạy `npm run db:add-addresses`, hoặc `npm run db:reset` nếu chấp nhận mất dữ liệu. Trên Neon: mở SQL Editor, dán nội dung `database/add-addresses.sql` rồi chạy. File này chỉ **thêm** bảng (`IF NOT EXISTS`) nên chạy lại nhiều lần vẫn an toàn.
+
+#### 8a. Database: partial unique index
+
+```sql
+CREATE UNIQUE INDEX "UX_Addresses_userId_default" ON "Addresses" ("userId") WHERE "isDefault";
+```
+
+Index này chỉ áp lên những dòng có `"isDefault" = true`, và trong các dòng đó mỗi `userId` chỉ được xuất hiện một lần. Kết quả: dù API có bug, một người cũng không thể có hai địa chỉ mặc định. Hệ quả cho code: khi đổi mặc định phải **bỏ cờ của địa chỉ cũ trước**, rồi mới bật cờ cho địa chỉ mới. Làm ngược thứ tự thì database từ chối.
+
+#### 8b. Backend: khoá dòng `Users` để giới hạn 5 địa chỉ đúng cả khi gửi đồng thời
+
+`addresses.service.ts` đếm số địa chỉ rồi mới thêm. Nếu hai request "thêm địa chỉ" đến **cùng lúc**, cả hai cùng đếm được 4, cùng thêm, và người dùng có 6 địa chỉ. Cách chặn:
+
+```ts
+// SELECT ... FROM "Users" WHERE id = $1 FOR UPDATE
+await manager.findOne(User, { where: { id: userId }, lock: { mode: 'pessimistic_write' } })
+```
+
+Trong transaction, request thứ hai phải **đợi** request thứ nhất commit rồi mới đếm, nên lúc đó nó đếm được 5. Vì sao khoá dòng `Users` mà không khoá các dòng `Addresses`? Vì dòng sắp được thêm **chưa tồn tại**, không có gì để khoá. Cùng ý tưởng với `FOR UPDATE` khi trừ tồn kho ở Phần 11.
+
+Những điểm khác:
+- **Địa chỉ của người khác trả 404, không trả 403.** Câu query luôn lọc theo cả `{ id, userId }`: trả 403 tức là xác nhận "địa chỉ id=7 có tồn tại", lộ thông tin thừa.
+- **Không cho `PATCH /addresses/:id` sửa `isDefault`.** Đổi mặc định chạm vào 2 dòng nên có route riêng là `PATCH /addresses/:id/default`. ValidationPipe bật `forbidNonWhitelisted`, nên gửi `isDefault` vào route sửa sẽ bị 400.
+- **`@Transform(trim)` chạy trước các validator:** chuỗi `"   "` thành `""` rồi bị `MinLength` chặn, không lưu được tên toàn khoảng trắng.
+- **Đơn hàng giữ bản sao địa chỉ** (`shippingName`, `shippingPhone`, `shippingAddress`). Sửa hoặc xoá địa chỉ sau này không làm đổi đơn cũ. Đây là "snapshot", giống cách lưu giá vào `OrderItems`.
+
+#### 8c. Zod 4: schema là nguồn sự thật duy nhất
+
+```ts
+// web/src/lib/schemas/address.ts
+export const addressSchema = z.object({
+  recipientName: z.string().trim()
+    .min(2, { error: tk('Tên người nhận tối thiểu 2 ký tự') })
+    .max(100, { error: tk('Tên người nhận tối đa 100 ký tự') }),
+  phone: z.string().trim().regex(/^0\d{9}$/, { error: tk('Số điện thoại phải gồm 10 số, bắt đầu bằng 0') }),
+  ...
+})
+export type AddressFormValues = z.infer<typeof addressSchema>   // kiểu TS sinh ra từ schema
+```
+
+- **Zod 4 dùng `{ error: '...' }`** (Zod 3 dùng `{ message }`, ở v4 vẫn chạy nhưng đã deprecated).
+- **`.trim()` vừa kiểm tra vừa biến đổi:** `handleSubmit` nhận giá trị **đã trim**. Zod không chỉ trả lời "đúng/sai" mà còn trả về dữ liệu sạch.
+- **Message là key dịch (`tk`).** Schema nằm ngoài component nên không gọi `t()` được. Form hiện lỗi bằng `t(errors.phone.message)`.
+- **Test schema bằng Vitest** (`address.test.ts`, chạy `npm test` trong `web/`). Schema là hàm thuần nên test rất nhanh, không cần trình duyệt. Muốn vậy thì file schema không được import thứ cần trình duyệt: vì thế `tk` được tách ra `i18n/tk.ts`, vì `i18n/index.ts` đọc `localStorage` ngay lúc import.
+- Server kiểm tra lại bằng class-validator (`CreateAddressDto`) **với cùng quy tắc**. Frontend kiểm tra để báo lỗi nhanh; backend kiểm tra vì không được tin trình duyệt.
+
+#### 8d. React Hook Form
+
+```tsx
+const { register, handleSubmit, setError, formState: { errors, isSubmitting } } =
+  useForm<AddressFormValues>({ resolver: zodResolver(addressSchema), defaultValues: {...} })
+
+<input {...register('phone')} aria-invalid={errors.phone ? true : undefined} />
+<form onSubmit={handleSubmit(onSubmit)} noValidate>
+```
+
+| So với `useState` (cách `CheckoutPage` đang làm) | React Hook Form |
+|---|---|
+| Mỗi ký tự gõ vào → `setForm` → render lại **cả** form | Input tự giữ giá trị (uncontrolled), RHF đọc qua `ref`; gõ phím không render lại |
+| Tự viết `onChange`, `value` cho từng ô | `register('phone')` trả về sẵn `name`, `ref`, `onChange`, `onBlur` |
+| Tự viết state `errors`, `isSubmitting` | Có sẵn trong `formState` |
+| Tự gọi hàm kiểm tra | `zodResolver` chạy schema khi submit; ô nào đã báo lỗi thì kiểm lại ngay mỗi lần gõ |
+
+- **`isSubmitting`** là true trong suốt lúc `onSubmit` (async) đang chạy, dùng để khoá nút Lưu, chống bấm hai lần.
+- **Lỗi từ server không thuộc một ô cụ thể** (409 "tối đa 5 địa chỉ") thì dùng `setError('root.serverError', { message })` và hiện ở đầu form.
+- **Form sửa nhận `defaultValues` từ địa chỉ cũ.** Vì `Dialog.Content` bị gỡ khỏi trang mỗi khi đóng, lần mở sau `useForm` được tạo mới với giá trị mới, không cần gọi `reset()`.
+
+#### 8e. Radix UI: Dialog, AlertDialog, RadioGroup
+
+Radix là thư viện **headless**: lo phần hành vi khó (focus, bàn phím, ARIA), không kèm CSS. Style hoàn toàn bằng Tailwind. Import từ một package: `import { Dialog, AlertDialog, RadioGroup } from 'radix-ui'`.
+
+```tsx
+<Dialog.Root open={open} onOpenChange={setOpen}>
+  <Dialog.Trigger asChild><button>Sửa</button></Dialog.Trigger>
+  <Dialog.Portal>
+    <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-900/50" />
+    <Dialog.Content className="fixed left-1/2 top-1/2 ...">
+      <Dialog.Title>Sửa địa chỉ</Dialog.Title>
+      <Dialog.Description>...</Dialog.Description>
+      ...
+    </Dialog.Content>
+  </Dialog.Portal>
+</Dialog.Root>
+```
+
+Những thứ Radix làm sẵn mà tự viết rất dễ sót:
+- **Focus trap:** Tab chỉ đi vòng trong dialog. **Esc** để đóng. Đóng xong, focus **quay về đúng nút đã mở**; đó là lý do mỗi nút Sửa có `Dialog.Trigger` riêng.
+- **Portal:** dialog được render ở cuối `<body>`, không bị `overflow: hidden` hay `z-index` của khối cha cắt mất.
+- **ARIA:** `role="dialog"`, `aria-modal`, `aria-labelledby` trỏ vào `Title`, `aria-describedby` trỏ vào `Description`. Thiếu `Title` thì Radix cảnh báo trong console.
+- **`asChild`:** không bọc thêm `<button>` ngoài nút của mình, mà gắn hành vi vào chính phần tử con.
+
+**AlertDialog khác Dialog thế nào?** Dùng cho câu hỏi bắt buộc phải trả lời ("Xoá địa chỉ này?"): click ra ngoài **không** đóng, focus đặt sẵn vào nút **Huỷ** (lỡ bấm Enter cũng không xoá nhầm). Đây là bản thay thế đúng chuẩn cho `window.confirm`. Bài tập 9 bên dưới dùng nó để thay `window.confirm` ở trang admin.
+
+**RadioGroup ở trang thanh toán:** mỗi `RadioGroup.Item` là một `<button role="radio">` có `data-state="checked" | "unchecked"`. Cả nhóm chỉ là **một** điểm dừng khi bấm Tab, còn phím mũi tên để đổi lựa chọn (đúng như radio gốc của trình duyệt), nhưng cả tấm thẻ địa chỉ style được tuỳ ý:
+
+```tsx
+'border-slate-300 data-[state=checked]:border-brand-600 data-[state=checked]:bg-brand-50'
+```
+
+**Chọn sẵn địa chỉ mặc định mà không dùng `useEffect`:**
+
+```tsx
+const [addressChoice, setAddressChoice] = useState<string | null>(null)   // null = chưa chọn
+const selectedChoice = addressChoice ?? (defaultAddress ? String(defaultAddress.id) : NEW_ADDRESS)
+```
+
+Giá trị được **tính ra trong lúc render** thay vì "đợi dữ liệu về rồi `setState`". Không bị render thừa một lần, không bị nháy giao diện.
+
+### 9. Database migration tự chạy khi deploy
+
+**Vấn đề trước đây:** bảng được tạo bằng `database/schema.sql` (xoá sạch rồi tạo lại), nên không dùng được trên Neon. Mỗi tính năng có bảng mới phải kèm một file `add-*.sql`, và teammate phải **nhớ** dán file đó vào SQL Editor của Neon **trước** khi merge. Quên là web thật báo `relation "..." does not exist`.
+
+**Bây giờ:** mỗi thay đổi về database là một **file migration** nằm chung PR với code. Merge xong, bước build trên Vercel tự chạy nó lên Neon. Không ai phải làm tay.
+
+#### 9a. Migration là gì
+
+Bạn từ PHP sang thì đã quen rồi: đây chính là `php artisan make:migration` / `php artisan migrate` của Laravel. Flyway (Java, trong tài liệu kiến trúc serverless) cũng cùng ý tưởng.
+
+```
+server/src/database/migrations/
+  1796860800000-Baseline.ts      ← mọi bảng có trước khi chuyển sang migration
+  index.ts                       ← danh sách migration, theo thứ tự
+```
+
+- Tên file bắt đầu bằng **timestamp** (mili giây), nên luôn có thứ tự rõ ràng.
+- Database có bảng `"Migrations"` ghi lại file nào đã chạy:
+  ```sql
+  SELECT * FROM "Migrations";   -- 1 | 1796860800000 | Baseline1796860800000
+  ```
+- `npm run db:migrate` so danh sách file với bảng này và **chỉ chạy những file chưa có**. Chạy 10 lần cũng chỉ áp dụng mỗi file một lần.
+
+Một migration mới trông như sau (ví dụ thêm danh sách yêu thích):
+
+```ts
+export class AddWishlist1797000000000 implements MigrationInterface {
+  public async up(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`
+      CREATE TABLE "Wishlists" (
+        "userId"    UUID NOT NULL REFERENCES "Users"(id) ON DELETE CASCADE,
+        "productId" INT  NOT NULL REFERENCES "Products"(id) ON DELETE CASCADE,
+        CONSTRAINT "PK_Wishlists" PRIMARY KEY ("userId", "productId")
+      )`);
+  }
+
+  // The undo of up(). Our npm scripts only go forward; down() is for reverting by hand
+  public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`DROP TABLE "Wishlists"`);
+  }
+}
+```
+
+**Quy tắc vàng: không bao giờ sửa một migration đã merge.** Neon đã ghi là "đã chạy" nên sẽ không chạy lại bản sửa. Muốn đổi tiếp thì tạo file mới (`ALTER TABLE ...`).
+
+#### 9b. Baseline: đưa database đang chạy vào hệ thống migration
+
+Neon đã có đủ bảng (tạo tay từ `schema.sql`). Nếu migration đầu tiên là `CREATE TABLE "Users" (...)` thì trên Neon sẽ lỗi "relation already exists". Vì vậy baseline viết **`CREATE TABLE IF NOT EXISTS`** và **`CREATE INDEX IF NOT EXISTS`**:
+
+| Database | Baseline làm gì |
+|---|---|
+| Neon (đã có bảng) | Không tạo gì, không đổi dữ liệu, chỉ ghi `Baseline...` vào `"Migrations"` |
+| Máy mới, `db:reset` | Tạo đủ 11 bảng |
+
+Để chắc baseline giống hệt `schema.sql` cũ, ta so sánh `pg_dump --schema-only` của hai database: một tạo bằng `schema.sql`, một tạo bằng migration. Hai bản giống nhau từng dòng.
+
+`down()` của baseline cố tình **báo lỗi**: lùi baseline nghĩa là xoá mọi bảng và mọi dữ liệu. Muốn làm lại từ đầu ở local thì dùng `npm run db:reset`.
+
+#### 9c. Migration chạy ở đâu
+
+| Môi trường | Cách chạy |
+|---|---|
+| Local (`npm run dev`) | `npm run db:migrate` sau mỗi lần `git pull` |
+| Docker (`npm run app:up`) | `Dockerfile` chạy `node dist/database/migrate.js && exec node dist/main.js`: migrate xong mới start API |
+| Vercel | `server/vercel.json`: `"buildCommand": "npm run build && npm run migrate:vercel"` |
+
+Trên Vercel có một cái bẫy: **mỗi PR cũng được build** thành bản preview, và bản preview thường dùng chung `DATABASE_URL` với production. Nếu preview cũng chạy migration thì Neon bị đổi **ngay khi mở PR**, trước khi được review. Vì vậy [`migrate-decision.ts`](../server/src/database/migrate-decision.ts) chỉ cho chạy khi `VERCEL_ENV === 'production'`. Thiếu biến này thì **bỏ qua** (không đoán): bỏ qua thì vô hại, đoán sai thì làm hỏng production. Hàm này tách riêng, không đụng database, nên viết unit test được cho cả 4 trường hợp.
+
+Migration lỗi thì `migrate.js` thoát với mã 1, nên **build lỗi**, và Vercel **giữ nguyên bản đang chạy**. Code mới không bao giờ lên production khi thiếu bảng nó cần.
+
+#### 9d. Transaction: thứ PostgreSQL làm được mà MySQL không làm được
+
+```ts
+migrationsTransactionMode: 'each',   // data-source.ts
+```
+
+Mỗi migration chạy trong **một transaction riêng**. PostgreSQL rollback được cả `CREATE TABLE` / `ALTER TABLE` (gọi là *transactional DDL*). Một migration lỗi ở câu thứ 3 thì câu 1 và 2 cũng được huỷ, database quay về đúng như trước, và lần sau chạy lại từ đầu file đó.
+
+MySQL (quen thuộc bên PHP) thì **tự commit sau mỗi câu DDL**: migration lỗi giữa chừng để lại database "nửa nọ nửa kia", phải dọn tay.
+
+#### 9e. Vì sao không dùng `synchronize: true` hay `migration:generate`
+
+- `synchronize: true`: TypeORM tự sửa bảng cho khớp entity mỗi lần start. Đổi tên một cột là nó **xoá cột cũ, tạo cột mới**, mất dữ liệu. Không bao giờ dùng cho production.
+- `migration:generate`: TypeORM so entity với database rồi tự sinh SQL. Tiện, nhưng dự án này viết SQL tay có tên constraint rõ ràng (`PK_Users`, `CK_Orders_status`, partial index...), mà bản tự sinh không giữ được. Nên ta dùng `migration:create` (file rỗng) rồi tự viết SQL.
+
+### 10. Tự viết DatePicker: date-fns + Radix Popover + React Hook Form `Controller`
+
+Form banner trước đây dùng `<input type="datetime-local">`: mỗi trình duyệt vẽ một kiểu, không đổi được ngôn ngữ theo trang, khó style. Ta tự viết lịch tháng để học 3 thứ cùng lúc.
+
+| File | Vai trò |
+|---|---|
+| [`lib/calendar.ts`](../web/src/lib/calendar.ts) | Logic thuần (không React): dựng lưới tháng, phím bấm, so sánh ngày. Có test |
+| [`components/ui/DatePicker.tsx`](../web/src/components/ui/DatePicker.tsx) | Lịch trong Radix Popover |
+| [`components/ui/DateTimeField.tsx`](../web/src/components/ui/DateTimeField.tsx) | Ngày + ô giờ + nút xoá, thành **một** giá trị `Date \| null` |
+| [`lib/schemas/banner.ts`](../web/src/lib/schemas/banner.ts) | Zod schema của form banner, có `.refine` cho 2 ngày |
+| [`admin/AdminBannerFormPage.tsx`](../web/src/admin/AdminBannerFormPage.tsx) | Form viết lại bằng React Hook Form |
+| [`admin/banner-schedule.ts`](../web/src/admin/banner-schedule.ts) | "Bắt đầu sau 2 ngày" bằng `formatDistance` |
+
+#### 10a. date-fns: dựng lưới tháng
+
+Một tháng hiện thành **6 hàng × 7 ngày**, hàng nào cũng bắt đầu bằng thứ Hai:
+
+```ts
+const first = startOfWeek(startOfMonth(month), { weekStartsOn: 1 }) // thứ Hai đầu tiên trên lịch
+const days = eachDayOfInterval({ start: first, end: addDays(first, 6 * 7 - 1) }) // 42 ngày
+```
+
+- `startOfMonth(21/12)` → 1/12; `startOfWeek(1/12, { weekStartsOn: 1 })` → thứ Hai 30/11. Ngày của tháng trước/sau được tô mờ (`isSameMonth`).
+- Luôn 6 hàng, kể cả tháng chỉ cần 4 hàng (tháng 2/2027 bắt đầu đúng thứ Hai, 28 ngày): lịch không nhảy chiều cao khi đổi tháng.
+- Mọi hàm date-fns **trả về `Date` mới**, không sửa `Date` cũ (khác `date.setDate()` của JavaScript). Nhờ vậy dùng thẳng làm state của React được.
+- Tên tháng, tên thứ theo ngôn ngữ: `format(day, 'PPPP', { locale: vi })` → "Thứ Hai, ngày 21 tháng 12 năm 2026"; với `enUS` → "Monday, December 21st, 2026". Đổi ngôn ngữ trang là lịch đổi theo.
+
+Logic này nằm trong file `.ts` thuần, nên test được mà không cần trình duyệt ([`calendar.test.ts`](../web/src/lib/calendar.test.ts)): tháng 2/2027, tháng bắt đầu vào Chủ nhật, tháng trải 6 tuần, phím bấm qua năm mới.
+
+#### 10b. Bàn phím: "roving tabindex"
+
+Lưới có 42 nút. Nếu nút nào cũng `tabIndex=0` thì người dùng phải bấm Tab 42 lần. Cách chuẩn (WAI-ARIA): **chỉ một nút có `tabIndex=0`** (ngày đang focus), còn lại `-1`. Tab vào lưới là vào đúng ngày đó, rồi phím mũi tên di chuyển:
+
+```ts
+function handleKeyDown(event) {
+  const next = dayAfterKey(focusedDay, event.key, event.shiftKey) // ←→ ±1 ngày, ↑↓ ±1 tuần, PageUp/Down ±1 tháng
+  if (!next) return               // Enter / Space: để nút tự xử lý click
+  event.preventDefault()          // mũi tên không cuộn trang
+  moveFocus.current = true        // sau khi render: focus vào nút của `next`
+  setFocusedDay(next)             // sang tháng khác thì lịch tự đổi tháng
+}
+```
+
+- Ngày trước `minDate` dùng `aria-disabled` chứ **không** dùng `disabled`: nút `disabled` không nhận focus được, phím mũi tên sẽ "rơi" mất.
+- `aria-label` của mỗi ô là ngày đầy đủ, `aria-current="date"` cho hôm nay, `aria-selected` cho ngày đã chọn, `aria-live` trên tên tháng để trình đọc màn hình báo khi đổi tháng.
+
+#### 10c. Radix Popover
+
+Giống Dialog ở bài 8 (Trigger, Portal, Content), nhưng là khung nổi cạnh nút, không che cả trang. Radix lo: click ra ngoài để đóng, Esc để đóng, đóng xong focus quay về nút.
+
+Một chỗ phải can thiệp: mở ra thì Radix focus phần tử **đầu tiên** (nút "tháng trước"). Ta muốn focus vào ngày đang chọn:
+
+```tsx
+<Popover.Content onOpenAutoFocus={(event) => { event.preventDefault(); focusCurrentDay() }}>
+```
+
+#### 10d. React Hook Form: `Controller` cho component không phải input
+
+`register()` hoạt động nhờ `ref` + `event.target.value` của input thật. `DateTimeField` không có hai thứ đó: nó nhận `value: Date | null` và gọi `onChange(date)`. `Controller` làm cầu nối:
+
+```tsx
+<Controller control={control} name="startsAt"
+  rules={{ deps: ['endsAt'] }}   // đổi ngày bắt đầu thì kiểm tra lại cả ngày kết thúc
+  render={({ field, fieldState }) => (
+    <DateTimeField value={field.value} onChange={field.onChange} invalid={fieldState.invalid} />
+  )} />
+```
+
+Những API khác của RHF trong form này:
+
+| API | Dùng ở đâu |
+|---|---|
+| `register('sortOrder', { valueAsNumber: true })` | Ô số trả về `number` thay vì chuỗi `"3"` |
+| `setValue('imageUrl', url, { shouldValidate: true })` | Upload ảnh xong thì điền URL bằng code, và xoá luôn lỗi "chưa có ảnh" |
+| `useWatch({ control, name: [...] })` | Phần xem trước. Đặt trong component con `BannerPreview` nên gõ phím chỉ render lại phần xem trước, không render lại cả form như `watch()` |
+
+#### 10e. Zod 4: luật cho hai field cùng lúc
+
+```ts
+z.object({ ..., startsAt: z.date().nullable(), endsAt: z.date().nullable() })
+  .refine((b) => !b.startsAt || !b.endsAt || b.endsAt > b.startsAt, {
+    path: ['endsAt'],   // lỗi hiện dưới ô kết thúc
+    error: tk('Ngày kết thúc phải sau ngày bắt đầu'),
+    when: ({ value }) => /* cả 2 ngày đều hợp lệ */,
+  })
+```
+
+Hai điểm Zod 4 dễ vấp (có test cho cả hai trong [`banner.test.ts`](../web/src/lib/schemas/banner.test.ts)):
+
+- **`refine` trên object mặc định bị bỏ qua khi có field khác sai _kiểu_.** Zod 4 chia lỗi làm hai loại: lỗi "sai kiểu" (`invalid_type`, ví dụ ô Thứ tự để trống cho ra `NaN` chứ không phải số) **chặn** các `refine` phía sau; lỗi "sai giá trị" (`too_small`, ví dụ tiêu đề rỗng) thì **không** chặn. Không có `when`, xoá trống ô Thứ tự là lỗi ngày biến mất, sửa ô Thứ tự xong mới hiện ra. Option `when` cho nó chạy ngay khi chính 2 ngày hợp lệ.
+- **Zod 4 chạy tiếp các check sau khi một check đã sai.** `imageUrl` rỗng bị báo cả `min(1)` lẫn `regex`. `abort: true` trên `min(1)` dừng ngay ở lỗi đầu tiên, rõ ràng hơn.
+
+Server vẫn kiểm tra lại (`BannersService.checkDates`), kể cả khi `PATCH` chỉ gửi **một** ngày: ngày đó được so với ngày còn lại **đã lưu** trong database (có e2e test). Nguyên tắc: kiểm tra ở web để người dùng thấy lỗi ngay, kiểm tra ở server vì không được tin web.
+
+#### 10f. "Bắt đầu sau 2 ngày" với `formatDistance`
+
+```ts
+formatDistance(new Date(banner.startsAt), now, { locale: vi })   // "2 ngày" / "2 days"
+t('Bắt đầu sau {{time}}', { time })                               // "Bắt đầu sau 2 ngày" / "Starts in 2 days"
+```
+
+`formatDistanceToNow(date)` chính là `formatDistance(date, Date.now())`. Ta truyền `now` làm tham số để test "đóng băng" được thời gian; nếu không, test chạy hôm nay đúng, mai lại sai.
+
 ### Bài tập (tuỳ chọn)
 
 1. Thêm câu trả lời cho câu hỏi "giờ mở cửa" / "opening hours" vào chatbot. Viết test trong `chat.service.spec.ts` trước, chạy cho đỏ, rồi sửa `FAQ_WORDS` và `TEXTS` cho xanh.
 2. Thêm một chữ mới lên giao diện (ví dụ dòng "Hàng chính hãng" trên thẻ sản phẩm). Chạy `npm run i18n:check` để thấy nó báo thiếu, rồi thêm bản tiếng Anh vào `en/shop.json`.
 3. Vào Admin > Banner, tạo banner "Flash sale cuối tuần" với ngày kết thúc là 5 phút sau. Đợi 5 phút, tải lại trang chủ: banner phải tự biến mất. Đọc lại `findActive()` để hiểu vì sao.
 4. Gọi `PATCH /api/v1/admin/banners/<id>` với `startsAt` sau `endsAt` bằng Swagger (`/api/docs`). Lỗi 400 đến từ service hay từ `CHECK` trong database? Thử thêm header `Accept-Language: en`.
+5. Trang "Đặt hàng thành công" hiện chưa có toast. Thử thêm `toast.success` khi đặt hàng xong, rồi tự hỏi: trang đó đã báo thành công rõ ràng chưa? Khi nào **không nên** thêm toast? (Gợi ý: một thông báo nói hai lần là thừa.)
+6. Thay `toast.success` khi lưu Cài đặt bằng `toast.promise(update.mutateAsync(...), { loading, success, error })`. So sánh với cách hiện tại: lỗi nên hiện ở toast hay ở `FormErrors`?
+7. Sổ địa chỉ: mở dialog Thêm địa chỉ, bấm Lưu khi để trống. Bấm Tab qua các ô: lỗi có được đọc lên không (bật Narrator: Ctrl + Win + Enter)? Rồi gõ thêm vào một ô đang lỗi: lỗi biến mất ngay hay phải bấm Lưu lại? Vì sao (xem `mode` và `reValidateMode` của `useForm`)?
+8. Thêm vào `addressSchema` quy tắc "địa chỉ phải có ít nhất một dấu phẩy" bằng `.refine()`. Viết test trong `address.test.ts` trước cho đỏ, rồi sửa cho xanh. Server có cần sửa theo không?
+9. Thay `window.confirm` ở `AdminBannerListPage` bằng Radix AlertDialog, dựa theo `DeleteAddressButton` trong `AddressBook.tsx`.
+10. Migration: thêm cột `"note" VARCHAR(200) NULL` vào bảng `"Addresses"` (ví dụ "Giao giờ hành chính"). Tạo file bằng `migration:create`, quên thêm vào `index.ts` rồi chạy `npm --prefix server test`: test nào đỏ? Thêm vào cho xanh, chạy `npm run db:migrate` hai lần và đọc output lần thứ hai. Xem `SELECT * FROM "Migrations"`.
+11. Cố tình viết sai một câu SQL trong migration ở bài 10 (ví dụ `ALTER TABLE "Addresss"`), chạy `npm run db:migrate`. Sau khi lỗi, cột có bị thêm dở dang không? Bảng `"Migrations"` có dòng mới không? Vì sao (mục 9d)?
+12. DatePicker: rút gọn lưới cho vừa đủ số tuần (4–6 hàng) bằng `endOfWeek(endOfMonth(month))` thay vì luôn 42 ngày. Sửa test trong `calendar.test.ts` trước. Mở lịch và đổi qua lại giữa tháng 2/2027 và tháng 3/2027: thấy khó chịu chỗ nào? Vì sao ta chọn 6 hàng cố định?
+13. Thêm `maxDate` cho DatePicker (ví dụ không cho chọn quá 1 năm sau). Nhớ khoá cả nút "tháng sau" như cách `minDate` khoá nút "tháng trước".
+14. Bỏ `when` trong `bannerSchema`, chạy `npm --prefix web test`: test nào đỏ? Mở form banner, xoá trống ô Thứ tự và chọn ngày kết thúc trước ngày bắt đầu, bấm Lưu. Rồi thử lại với tiêu đề trống (ô Thứ tự giữ nguyên). Vì sao hai trường hợp khác nhau (mục 10e)?

@@ -145,7 +145,7 @@ Các lớp kiểm tra dữ liệu theo thứ tự:
 | 1 | Frontend (form React) | Báo lỗi khi người dùng nhập | - |
 | 2 | DTO + ValidationPipe | Hình dạng dữ liệu: kiểu, độ dài, định dạng, field lạ | 400 |
 | 3 | Service | Luật nghiệp vụ cần hỏi database (email trùng) | 409 |
-| 4 | Database (`schema.sql`) | Constraint: `UQ_Users_email`, `CK_Users_role`, `NOT NULL` | - |
+| 4 | Database (migration) | Constraint: `UQ_Users_email`, `CK_Users_role`, `NOT NULL` | - |
 
 ### 2.3. Flow ẩn field nhạy cảm khỏi response
 
@@ -171,9 +171,9 @@ Mỗi request:
 
 | # | Bước | Việc làm |
 |---|---|---|
-| 0 | Đọc `database/schema.sql` | Xem bảng có những cột nào, kiểu gì, constraint gì |
+| 0 | Migration | Bảng mới: tạo migration (`npm --prefix server run migration:create -- src/database/migrations/<Tên>`), viết `CREATE TABLE`, chạy `npm run db:migrate`. Bảng có sẵn: đọc `server/src/database/migrations/` xem cột, kiểu, constraint |
 | 1 | Sinh khung bằng CLI | `npx nest g module <tên>`, `npx nest g controller <tên>`, `npx nest g service <tên>` (chạy trong `server/`) |
-| 2 | Entity | `<tên-số-ít>.entity.ts`: `@Entity('<Bảng>')`, mỗi cột một `@Column` khớp với `schema.sql` |
+| 2 | Entity | `<tên-số-ít>.entity.ts`: `@Entity('<Bảng>')`, mỗi cột một `@Column` khớp với migration |
 | 3 | Module | Thêm `imports: [TypeOrmModule.forFeature([Entity])]`, `exports` service nếu module khác cần dùng |
 | 4 | DTO | `dto/create-<tên>.dto.ts`, `dto/update-<tên>.dto.ts`: chỉ các field client được gửi, mỗi field có decorator của `class-validator` |
 | 5 | Service | Inject `Repository<Entity>`, viết `findAll`, `findOne`, `create`, `update`, `remove`; throw exception khi lỗi |

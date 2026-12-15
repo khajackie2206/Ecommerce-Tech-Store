@@ -7,7 +7,7 @@ import { AppService } from './app.service.js';
 describe('AppController', () => {
   let appController: AppController;
 
-  // Fake TypeORM connection, so unit tests run without SQL Server
+  // Fake TypeORM connection, so unit tests run without a database
   const fakeDataSource = { query: vi.fn() };
 
   beforeEach(async () => {

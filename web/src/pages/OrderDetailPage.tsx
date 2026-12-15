@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
+import { toast } from 'sonner'
 import ErrorBox from '../components/ErrorBox.tsx'
 import OrderStatusBadge from '../components/OrderStatusBadge.tsx'
 import { ApiError } from '../lib/api.ts'
@@ -25,7 +26,7 @@ export default function OrderDetailPage() {
   function handleCancel() {
     // window.confirm: the browser's built-in OK/Cancel dialog, enough for a learning project
     if (window.confirm(t('Huỷ đơn hàng {{code}}? Hành động này không hoàn tác được.', { code }))) {
-      cancelOrder.mutate(code)
+      cancelOrder.mutate(code, { onSuccess: () => toast.success(t('Đã huỷ đơn {{code}}', { code })) })
     }
   }
 

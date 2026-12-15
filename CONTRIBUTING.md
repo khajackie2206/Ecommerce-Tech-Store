@@ -80,7 +80,7 @@ Hook `pre-push` tự chạy theo thứ tự:
 
 Bước nào lỗi thì push bị huỷ. Sửa xong, push lại.
 
-E2E test cần SQL Server nên hook không chạy. Nếu bạn sửa service hoặc controller, hãy tự chạy `npm run db:up` rồi `npm run test:e2e` trước khi mở PR.
+E2E test cần PostgreSQL nên hook không chạy. Nếu bạn sửa service hoặc controller, hãy tự chạy `npm run db:up` rồi `npm run test:e2e` trước khi mở PR.
 
 ## 5. Pull Request
 

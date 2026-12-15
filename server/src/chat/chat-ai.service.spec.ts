@@ -1,4 +1,4 @@
-import Anthropic from '@anthropic-ai/sdk';
+import { Anthropic } from '@anthropic-ai/sdk';
 import type { ProductListItem } from '../products/dto/product-list.dto.js';
 import type { ChatCatalog } from './chat-catalog.js';
 import {

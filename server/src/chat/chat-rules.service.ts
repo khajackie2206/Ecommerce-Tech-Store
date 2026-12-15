@@ -114,6 +114,16 @@ export class ChatRulesService {
     return { ...(await this.reply(input)), source: 'rules' };
   }
 
+  // The shop's Messenger / Zalo / Facebook buttons when the message asks how to reach the shop,
+  // otherwise none. Lets ChatService add the same buttons under an answer written by Claude.
+  async contactLinks(input: ChatInput): Promise<ChatLink[]> {
+    const faq = FAQ_WORDS.find(([, phrases]) =>
+      hasPhrase(clean(input.message), phrases),
+    );
+    if (faq?.[0] !== 'contact') return [];
+    return socialLinks(await this.settings.getAll(), TEXTS[input.lang]);
+  }
+
   private async reply(input: ChatInput): Promise<ChatReply> {
     const t = TEXTS[input.lang];
     // "lapptop samsnug" -> "laptop samsung"

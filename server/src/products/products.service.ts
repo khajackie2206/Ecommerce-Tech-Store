@@ -5,6 +5,8 @@ import { Repository, SelectQueryBuilder } from 'typeorm';
 import { ListProductsQueryDto } from './dto/list-products-query.dto.js';
 import type { ProductListResult } from './dto/product-list.dto.js';
 
+// Raw row from PostgreSQL. MIN of a NUMERIC is numeric and SUM of an INT is bigint:
+// the pg driver returns both as strings so no digit is lost. findAll() converts them.
 interface ProductListRow {
   id: number;
   name: string;
@@ -16,9 +18,9 @@ interface ProductListRow {
   categorySlug: string;
   brandName: string;
   brandSlug: string;
-  fromPrice: number;
-  listPrice: number;
-  totalStock: number;
+  fromPrice: string;
+  listPrice: string;
+  totalStock: string;
 }
 
 const EFFECTIVE_PRICE = 'MIN(COALESCE(v.salePrice, v.price))';
@@ -74,7 +76,7 @@ export class ProductsService {
 
     const [rows, countRow] = await Promise.all([
       dataQuery.getRawMany<ProductListRow>(),
-      countQuery.getRawOne<{ total: number }>(),
+      countQuery.getRawOne<{ total: string }>(), // COUNT(*) is bigint: a string too
     ]);
 
     return {
@@ -87,11 +89,11 @@ export class ProductsService {
         isFeatured: row.isFeatured,
         category: { name: row.categoryName, slug: row.categorySlug },
         brand: { name: row.brandName, slug: row.brandSlug },
-        fromPrice: row.fromPrice,
-        listPrice: row.listPrice,
-        inStock: row.totalStock > 0,
+        fromPrice: Number(row.fromPrice),
+        listPrice: Number(row.listPrice),
+        inStock: Number(row.totalStock) > 0,
       })),
-      total: countRow?.total ?? 0,
+      total: Number(countRow?.total ?? 0),
       page: query.page,
       limit: query.limit,
     };
@@ -118,9 +120,9 @@ export class ProductsService {
       .innerJoin('p.category', 'c')
       .innerJoin('p.brand', 'b')
       // Only active variants count towards price and stock
-      .innerJoin('p.variants', 'v', 'v.isActive = 1')
+      .innerJoin('p.variants', 'v', 'v.isActive = true')
       .select('p.id')
-      .where('p.isActive = 1')
+      .where('p.isActive = true')
       .groupBy('p.id')
       .addGroupBy('p.name')
       .addGroupBy('p.slug')
@@ -137,7 +139,7 @@ export class ProductsService {
     if (query.category)
       qb.andWhere('c.slug = :category', { category: query.category });
     if (query.brand) qb.andWhere('b.slug = :brand', { brand: query.brand });
-    if (query.q) qb.andWhere('p.name LIKE :q', { q: `%${query.q}%` });
+    if (query.q) qb.andWhere('p.name ILIKE :q', { q: `%${query.q}%` });
     if (query.featured !== undefined)
       qb.andWhere('p.isFeatured = :featured', { featured: query.featured });
 

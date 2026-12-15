@@ -6,58 +6,58 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-// Maps to the Banners table in database/schema.sql
+// Maps to the Banners table in the migrations (src/database/migrations)
 @Entity('Banners')
 export class Banner {
   @PrimaryGeneratedColumn()
   id: number;
 
-  @Column({ type: 'nvarchar', length: 150 })
+  @Column({ type: 'varchar', length: 150 })
   title: string;
 
   // Optional English texts, used when the site is shown in English
-  @Column({ type: 'nvarchar', length: 150, nullable: true })
+  @Column({ type: 'varchar', length: 150, nullable: true })
   titleEn: string | null;
 
-  @Column({ type: 'nvarchar', length: 300, nullable: true })
+  @Column({ type: 'varchar', length: 300, nullable: true })
   subtitle: string | null;
 
-  @Column({ type: 'nvarchar', length: 300, nullable: true })
+  @Column({ type: 'varchar', length: 300, nullable: true })
   subtitleEn: string | null;
 
-  @Column({ type: 'nvarchar', length: 50, nullable: true })
+  @Column({ type: 'varchar', length: 50, nullable: true })
   buttonText: string | null;
 
-  @Column({ type: 'nvarchar', length: 50, nullable: true })
+  @Column({ type: 'varchar', length: 50, nullable: true })
   buttonTextEn: string | null;
 
-  @Column({ type: 'nvarchar', length: 500 })
+  @Column({ type: 'varchar', length: 500 })
   imageUrl: string;
 
   // Where a click on the banner goes, e.g. /san-pham?category=laptop
-  @Column({ type: 'nvarchar', length: 500, nullable: true })
+  @Column({ type: 'varchar', length: 500, nullable: true })
   linkUrl: string | null;
 
   // false: the image already contains the text, so the page draws none on top
-  @Column({ type: 'bit', default: true })
+  @Column({ type: 'boolean', default: true })
   showText: boolean;
 
   @Column({ type: 'int', default: 0 })
   sortOrder: number;
 
-  @Column({ type: 'bit', default: true })
+  @Column({ type: 'boolean', default: true })
   isActive: boolean;
 
   // Show only from / until this moment (UTC). null = no limit
-  @Column({ type: 'datetime2', nullable: true })
+  @Column({ type: 'timestamptz', nullable: true })
   startsAt: Date | null;
 
-  @Column({ type: 'datetime2', nullable: true })
+  @Column({ type: 'timestamptz', nullable: true })
   endsAt: Date | null;
 
-  @CreateDateColumn({ type: 'datetime2' })
+  @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 
-  @UpdateDateColumn({ type: 'datetime2' })
+  @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;
 }

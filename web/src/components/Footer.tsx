@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useCategories, useHealth } from '../lib/queries.ts'
-import { BoltIcon, MailIcon, PhoneIcon } from './Icons.tsx'
+import { MailIcon, PhoneIcon, ZapIcon } from 'lucide-react'
 import SocialLinks from './SocialLinks.tsx'
 
 // The Part 1 status check lives on as a small line in the footer
@@ -18,7 +18,7 @@ export default function Footer() {
         <div className="lg:col-span-2">
           <Link to="/" className="flex items-center gap-2 text-white">
             <span className="grid size-8 place-items-center rounded-lg bg-brand-600 text-white">
-              <BoltIcon className="size-4" fill="currentColor" />
+              <ZapIcon className="size-4" fill="currentColor" />
             </span>
             <span className="text-lg font-extrabold">TechStore</span>
           </Link>
@@ -68,14 +68,14 @@ export default function Footer() {
 
       <div className="border-t border-slate-800">
         <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-4 text-xs text-slate-500">
-          <p>{t('© TechStore - dự án học NestJS + SQL Server + React')}</p>
+          <p>{t('© TechStore - dự án học NestJS + PostgreSQL + React')}</p>
           <p className="flex items-center gap-1.5">
             <span
               className={`size-2 rounded-full ${
                 dbUp === null ? 'bg-slate-500' : dbUp ? 'bg-emerald-400' : 'bg-red-500'
               }`}
             />
-            SQL Server:{' '}
+            PostgreSQL:{' '}
             {dbUp === null && t('đang kiểm tra...')}
             {dbUp === true && <span className="text-emerald-400">{t('đã kết nối')}</span>}
             {dbUp === false && <span className="text-red-400">{t('không kết nối được')}</span>}

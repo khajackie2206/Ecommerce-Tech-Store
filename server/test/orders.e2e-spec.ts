@@ -10,7 +10,7 @@ import { ProductVariant } from './../src/products/entities/product-variant.entit
 import { User } from './../src/users/user.entity.js';
 import { bearer } from './auth-helper.js';
 
-// Places real orders in SQL Server, then removes them and puts the stock back,
+// Places real orders in PostgreSQL, then removes them and puts the stock back,
 // so the test can run again and again without draining the sample data.
 describe('Orders (e2e)', () => {
   let app: INestApplication<App>;

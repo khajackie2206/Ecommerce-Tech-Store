@@ -1,6 +1,7 @@
 import { ClassSerializerInterceptor, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import pg from 'pg';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { BrandsModule } from './brands/brands.module.js';
@@ -19,6 +20,7 @@ import { AuthGuard } from './auth/guards/auth.guard.js';
 import { RolesGuard } from './auth/guards/roles.guard.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { ReportsModule } from './reports/reports.module.js';
+import { AddressesModule } from './addresses/addresses.module.js';
 
 @Module({
   imports: [
@@ -30,24 +32,32 @@ import { ReportsModule } from './reports/reports.module.js';
       envFilePath: ['.env', '../.env'],
     }),
 
-    // SQL Server connection, built from the config above
+    // PostgreSQL connection, built from the config above.
+    // On Vercel, the Neon integration sets DATABASE_URL (it already contains
+    // user, password, host and sslmode=require). Locally, the DB_* values are used.
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        type: 'mssql',
-        host: config.getOrThrow<string>('DB_HOST'),
-        port: Number(config.get('DB_PORT', 1433)),
-        username: config.getOrThrow<string>('DB_USERNAME'),
-        password: config.getOrThrow<string>('DB_PASSWORD'),
-        database: config.getOrThrow<string>('DB_NAME'),
-        options: {
-          encrypt: true,
-          // Local SQL Server uses a self-signed certificate. Never trust it blindly in production.
-          trustServerCertificate: true,
-          // The database stores UTC (SYSUTCDATETIME()). TypeORM's default for SQL Server
-          // is local time, which would shift every date by the machine's UTC offset.
-          useUTC: true,
-        },
+        type: 'postgres',
+        // Hand TypeORM the driver instead of letting it require('pg') at runtime:
+        // Vercel only bundles packages it sees imported, so without this the
+        // deployed API fails with "Postgres package has not been found installed".
+        driver: pg,
+        // Give up on a connection attempt after 10 s instead of waiting forever,
+        // so an unreachable database shows up as an error in the logs
+        connectTimeoutMS: 10_000,
+        // Locally, keep retrying while the database container starts. On Vercel
+        // (which sets VERCEL=1) a request can't wait that long: fail fast and log why.
+        retryAttempts: config.get('VERCEL') ? 1 : 9,
+        ...(config.get<string>('DATABASE_URL')
+          ? { url: config.get<string>('DATABASE_URL') }
+          : {
+              host: config.getOrThrow<string>('DB_HOST'),
+              port: Number(config.get('DB_PORT', 5432)),
+              username: config.getOrThrow<string>('DB_USERNAME'),
+              password: config.getOrThrow<string>('DB_PASSWORD'),
+              database: config.getOrThrow<string>('DB_NAME'),
+            }),
         // Register every entity listed in TypeOrmModule.forFeature() automatically
         autoLoadEntities: true,
         // Create/alter tables to match entities on startup. Local learning only:
@@ -63,6 +73,7 @@ import { ReportsModule } from './reports/reports.module.js';
     UsersModule,
     AuthModule,
     OrdersModule,
+    AddressesModule,
     ReportsModule,
     UploadsModule,
     BannersModule,

@@ -29,7 +29,7 @@ export class AppService {
 
   async checkHealth(): Promise<HealthStatus> {
     try {
-      // The cheapest possible query: proves we can reach SQL Server and log in
+      // The cheapest possible query: proves we can reach PostgreSQL and log in
       await this.dataSource.query('SELECT 1');
       return { status: 'ok', database: 'up' };
     } catch {

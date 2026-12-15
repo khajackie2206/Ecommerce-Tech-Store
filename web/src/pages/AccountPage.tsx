@@ -2,9 +2,11 @@ import { useMutation } from '@tanstack/react-query'
 import { useRef, useState, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { toast } from 'sonner'
 import { useAuth } from '../auth/auth-context.ts'
+import AddressBook from '../components/AddressBook.tsx'
 import Avatar from '../components/Avatar.tsx'
-import { CameraIcon, TrashIcon } from '../components/Icons.tsx'
+import { CameraIcon, Trash2Icon } from 'lucide-react'
 import { api } from '../lib/api.ts'
 import { formatDate } from '../lib/format.ts'
 import type { User } from '../lib/types.ts'
@@ -28,11 +30,17 @@ export default function AccountPage() {
       form.append('file', file)
       return api<User>('/auth/me/avatar', { method: 'POST', body: form })
     },
-    onSuccess: updateUser,
+    onSuccess: (user) => {
+      updateUser(user)
+      toast.success(t('Đã đổi ảnh đại diện'))
+    },
   })
   const remove = useMutation({
     mutationFn: () => api<User>('/auth/me/avatar', { method: 'DELETE' }),
-    onSuccess: updateUser,
+    onSuccess: (user) => {
+      updateUser(user)
+      toast.success(t('Đã xoá ảnh đại diện'))
+    },
   })
 
   if (!user) return null
@@ -59,80 +67,84 @@ export default function AccountPage() {
   ]
 
   return (
-    <section className="mx-auto max-w-lg rounded-2xl bg-white p-6 shadow-sm">
-      <h1 className="text-xl font-bold">{t('Tài khoản của tôi')}</h1>
+    <div className="mx-auto max-w-lg space-y-6">
+      <section className="rounded-2xl bg-white p-6 shadow-sm">
+        <h1 className="text-xl font-bold">{t('Tài khoản của tôi')}</h1>
 
-      <div className="mt-5 flex items-center gap-5">
-        <div className="relative">
-          <Avatar user={user} className={`size-24 text-3xl ring-4 ring-brand-50 ${busy ? 'opacity-50' : ''}`} />
-          <button
-            type="button"
-            onClick={() => fileInput.current?.click()}
-            disabled={busy}
-            title={t('Đổi ảnh đại diện')}
-            className="absolute -bottom-1 -right-1 grid size-9 place-items-center rounded-full bg-brand-600 text-white shadow ring-4 ring-white hover:bg-brand-700 disabled:opacity-60"
-          >
-            <CameraIcon className="size-4" />
-            <span className="sr-only">{t('Đổi ảnh đại diện')}</span>
-          </button>
-        </div>
-        <div className="min-w-0 space-y-2">
-          <p className="truncate text-lg font-semibold">{user.fullName}</p>
-          <div className="flex flex-wrap gap-2 text-sm">
+        <div className="mt-5 flex items-center gap-5">
+          <div className="relative">
+            <Avatar user={user} className={`size-24 text-3xl ring-4 ring-brand-50 ${busy ? 'opacity-50' : ''}`} />
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
               disabled={busy}
-              className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:border-brand-600 hover:text-brand-600 disabled:opacity-60"
+              title={t('Đổi ảnh đại diện')}
+              className="absolute -bottom-1 -right-1 grid size-9 place-items-center rounded-full bg-brand-600 text-white shadow ring-4 ring-white hover:bg-brand-700 disabled:opacity-60"
             >
-              {upload.isPending ? t('Đang tải lên...') : t('Đổi ảnh đại diện')}
+              <CameraIcon className="size-4" />
+              <span className="sr-only">{t('Đổi ảnh đại diện')}</span>
             </button>
-            {user.avatarUrl && (
+          </div>
+          <div className="min-w-0 space-y-2">
+            <p className="truncate text-lg font-semibold">{user.fullName}</p>
+            <div className="flex flex-wrap gap-2 text-sm">
               <button
                 type="button"
-                onClick={() => remove.mutate()}
+                onClick={() => fileInput.current?.click()}
                 disabled={busy}
-                className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-60"
+                className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:border-brand-600 hover:text-brand-600 disabled:opacity-60"
               >
-                <TrashIcon className="size-4" />
-                {t('Xoá ảnh')}
+                {upload.isPending ? t('Đang tải lên...') : t('Đổi ảnh đại diện')}
               </button>
-            )}
+              {user.avatarUrl && (
+                <button
+                  type="button"
+                  onClick={() => remove.mutate()}
+                  disabled={busy}
+                  className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-60"
+                >
+                  <Trash2Icon className="size-4" />
+                  {t('Xoá ảnh')}
+                </button>
+              )}
+            </div>
+            <p className="text-xs text-slate-400">{t('JPG, PNG hoặc WebP, tối đa 2MB')}</p>
           </div>
-          <p className="text-xs text-slate-400">{t('JPG, PNG hoặc WebP, tối đa 2MB')}</p>
+          {/* Hidden: the buttons above open it */}
+          <input
+            ref={fileInput}
+            type="file"
+            accept={AVATAR_TYPES.join(',')}
+            onChange={handleFile}
+            className="hidden"
+          />
         </div>
-        {/* Hidden: the buttons above open it */}
-        <input
-          ref={fileInput}
-          type="file"
-          accept={AVATAR_TYPES.join(',')}
-          onChange={handleFile}
-          className="hidden"
-        />
-      </div>
-      {error && (
-        <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-          {error}
-        </p>
-      )}
+        {error && (
+          <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            {error}
+          </p>
+        )}
 
-      <dl className="mt-6 divide-y divide-slate-100 text-sm">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex justify-between py-2">
-            <dt className="text-slate-500">{label}</dt>
-            <dd className="font-medium">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <Link
-        to="/tai-khoan/don-hang"
-        className="mt-6 block rounded-lg bg-brand-600 px-4 py-2 text-center font-medium text-white hover:bg-brand-700"
-      >
-        {t('Đơn hàng của tôi')}
-      </Link>
-      <button type="button" onClick={logout} className="mt-6 text-sm text-red-600 underline">
-        {t('Đăng xuất')}
-      </button>
-    </section>
+        <dl className="mt-6 divide-y divide-slate-100 text-sm">
+          {rows.map(([label, value]) => (
+            <div key={label} className="flex justify-between py-2">
+              <dt className="text-slate-500">{label}</dt>
+              <dd className="font-medium">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <Link
+          to="/tai-khoan/don-hang"
+          className="mt-6 block rounded-lg bg-brand-600 px-4 py-2 text-center font-medium text-white hover:bg-brand-700"
+        >
+          {t('Đơn hàng của tôi')}
+        </Link>
+        <button type="button" onClick={logout} className="mt-6 text-sm text-red-600 underline">
+          {t('Đăng xuất')}
+        </button>
+      </section>
+
+      <AddressBook />
+    </div>
   )
 }

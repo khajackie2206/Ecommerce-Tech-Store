@@ -6,7 +6,7 @@ import { useCart } from '../cart/cart-context.ts'
 import { useCategories } from '../lib/queries.ts'
 import Avatar from './Avatar.tsx'
 import CategoryIcon from './CategoryIcon.tsx'
-import { BoltIcon, CartIcon, LogoutIcon, SearchIcon, UserIcon } from './Icons.tsx'
+import { LogOutIcon, SearchIcon, ShoppingCartIcon, UserIcon, ZapIcon } from 'lucide-react'
 import LanguageSwitcher from './LanguageSwitcher.tsx'
 
 export default function Header() {
@@ -46,7 +46,7 @@ export default function Header() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
           <Link to="/" className="flex items-center gap-2">
             <span className="grid size-9 place-items-center rounded-xl bg-white text-brand-600">
-              <BoltIcon className="size-5" fill="currentColor" />
+              <ZapIcon className="size-5" fill="currentColor" />
             </span>
             <span className="text-xl font-extrabold tracking-tight sm:text-2xl">TechStore</span>
           </Link>
@@ -80,7 +80,7 @@ export default function Header() {
                   <span className="hidden max-w-36 truncate md:inline">{user.fullName}</span>
                 </Link>
                 <button type="button" onClick={logout} title={t('Đăng xuất')} className={barButton}>
-                  <LogoutIcon />
+                  <LogOutIcon />
                   <span className="sr-only">{t('Đăng xuất')}</span>
                 </button>
               </>
@@ -91,7 +91,7 @@ export default function Header() {
               </Link>
             )}
             <Link to="/gio-hang" className={`relative ${barButton}`}>
-              <CartIcon />
+              <ShoppingCartIcon />
               <span className="hidden sm:inline">{t('Giỏ hàng')}</span>
               {totalQuantity > 0 && (
                 <span

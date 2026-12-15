@@ -6,7 +6,7 @@ import { bannerText, isInternalLink } from '../lib/banners.ts'
 import { formatPrice } from '../lib/format.ts'
 import type { Banner, Category, ProductListItem } from '../lib/types.ts'
 import CategoryIcon from './CategoryIcon.tsx'
-import { ChevronLeftIcon, ChevronRightIcon } from './Icons.tsx'
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 
 type Props = {
   categories: Category[]

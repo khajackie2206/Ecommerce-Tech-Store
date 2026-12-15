@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
+import { toast } from 'sonner'
 import { maxQuantity, useCart } from '../cart/cart-context.ts'
 import ErrorBox from '../components/ErrorBox.tsx'
 import { tk } from '../i18n/index.ts'
@@ -70,7 +71,7 @@ function ProductView({ product }: { product: ProductDetail }) {
   const [imageIndex, setImageIndex] = useState(0)
   const [quantity, setQuantity] = useState(1)
   const { addItem } = useCart()
-  const [addedMessage, setAddedMessage] = useState('')
+  const navigate = useNavigate()
 
   const selected = variants.find((v) => v.id === selectedId)
   const colors = unique(variants.map((v) => v.color))
@@ -89,7 +90,6 @@ function ProductView({ product }: { product: ProductDetail }) {
     if (match) {
       setSelectedId(match.id)
       setQuantity(1)
-      setAddedMessage('')
     }
   }
 
@@ -107,7 +107,11 @@ function ProductView({ product }: { product: ProductDetail }) {
       },
       quantity,
     )
-    setAddedMessage(t('Đã thêm vào giỏ (đang có {{n}} sản phẩm này)', { n: inCart }))
+    // A toast instead of a line on the page: it shows wherever the customer has scrolled to,
+    // disappears by itself, and offers a shortcut to the cart
+    toast.success(t('Đã thêm vào giỏ (đang có {{n}} sản phẩm này)', { n: inCart }), {
+      action: { label: t('Xem giỏ hàng'), onClick: () => void navigate('/gio-hang') },
+    })
   }
 
   const optionClass = (active: boolean) =>
@@ -255,14 +259,6 @@ function ProductView({ product }: { product: ProductDetail }) {
               {t('Thêm vào giỏ')}
             </button>
           </div>
-          {addedMessage && (
-            <p role="status" className="text-sm text-emerald-700">
-              {addedMessage}.{' '}
-              <Link to="/gio-hang" className="font-medium underline">
-                {t('Xem giỏ hàng')}
-              </Link>
-            </p>
-          )}
         </div>
       </div>
 

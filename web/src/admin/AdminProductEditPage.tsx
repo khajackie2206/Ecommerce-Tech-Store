@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
+import { toast } from 'sonner'
 import ErrorBox from '../components/ErrorBox.tsx'
 import FormErrors from '../components/FormErrors.tsx'
 import { ApiError } from '../lib/api.ts'
@@ -37,7 +38,6 @@ function ProductEditor({ product }: { product: AdminProduct }) {
   // The form starts from the saved product; later refetches do not overwrite what is being typed
   const [form, setForm] = useState(() => fromProduct(product))
   const [formErrors, setFormErrors] = useState<string[]>([])
-  const [saved, setSaved] = useState(false)
   const [newVariant, setNewVariant] = useState(EMPTY_VARIANT)
   const [variantErrors, setVariantErrors] = useState<string[]>([])
   const [deleteError, setDeleteError] = useState('')
@@ -45,10 +45,9 @@ function ProductEditor({ product }: { product: AdminProduct }) {
   async function saveProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormErrors([])
-    setSaved(false)
     try {
       await updateProduct.mutateAsync(toProductInput(form))
-      setSaved(true)
+      toast.success(t('Đã lưu'))
     } catch (error) {
       setFormErrors(error instanceof ApiError ? error.messages : [t('Có lỗi xảy ra')])
     }
@@ -60,6 +59,7 @@ function ProductEditor({ product }: { product: AdminProduct }) {
     try {
       await addVariant.mutateAsync(toVariantInput(newVariant))
       setNewVariant(EMPTY_VARIANT)
+      toast.success(t('Đã thêm phiên bản'))
     } catch (error) {
       setVariantErrors(error instanceof ApiError ? error.messages : [t('Có lỗi xảy ra')])
     }
@@ -74,6 +74,8 @@ function ProductEditor({ product }: { product: AdminProduct }) {
     try {
       await deleteProduct.mutateAsync(product.id)
       navigate('/admin/san-pham', { replace: true })
+      // The toast lives outside the pages (see main.tsx), so it is still shown on the list page
+      toast.success(t('Đã xoá sản phẩm'))
     } catch (error) {
       setDeleteError(error instanceof ApiError ? error.message : t('Có lỗi xảy ra'))
     }
@@ -107,11 +109,6 @@ function ProductEditor({ product }: { product: AdminProduct }) {
           >
             {t('Lưu thông tin')}
           </button>
-          {saved && (
-            <span role="status" className="text-sm text-emerald-700">
-              {t('Đã lưu')}
-            </span>
-          )}
         </div>
       </form>
 

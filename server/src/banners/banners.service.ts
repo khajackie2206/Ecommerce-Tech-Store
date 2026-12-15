@@ -21,7 +21,7 @@ export class BannersService {
   findActive(now = new Date()): Promise<Banner[]> {
     return this.bannersRepo
       .createQueryBuilder('b')
-      .where('b.isActive = 1')
+      .where('b.isActive = true')
       .andWhere('(b.startsAt IS NULL OR b.startsAt <= :now)', { now })
       .andWhere('(b.endsAt IS NULL OR b.endsAt > :now)', { now })
       .orderBy('b.sortOrder', 'ASC')

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { ApiError } from '../lib/api.ts'
 import type { AdminVariant } from '../lib/types.ts'
 import { useUpdateVariant } from './admin-products.ts'
@@ -16,12 +17,13 @@ export default function VariantRow({ productId, variant }: Props) {
   const [salePrice, setSalePrice] = useState(variant.salePrice === null ? '' : String(variant.salePrice))
   const [stock, setStock] = useState(String(variant.stock))
   const [isActive, setIsActive] = useState(variant.isActive)
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
+  // Only errors stay on the row (they belong to it); a successful save shows a toast
+  const [error, setError] = useState('')
 
-  // Typing again hides the result of the previous save
+  // Typing again hides the error of the previous save
   const edit = (setter: (value: string) => void) => (event: { target: { value: string } }) => {
     setter(event.target.value)
-    setMessage(null)
+    setError('')
   }
 
   // Compare with what the server has, field by field
@@ -34,12 +36,12 @@ export default function VariantRow({ productId, variant }: Props) {
   const dirty = Object.keys(changes).length > 0
 
   async function save() {
-    setMessage(null)
+    setError('')
     try {
       await updateVariant.mutateAsync({ id: variant.id, ...changes })
-      setMessage({ ok: true, text: t('Đã lưu') })
-    } catch (error) {
-      setMessage({ ok: false, text: error instanceof ApiError ? error.message : t('Có lỗi xảy ra') })
+      toast.success(t('Đã lưu {{sku}}', { sku: variant.sku }))
+    } catch (failure) {
+      setError(failure instanceof ApiError ? failure.message : t('Có lỗi xảy ra'))
     }
   }
 
@@ -85,7 +87,7 @@ export default function VariantRow({ productId, variant }: Props) {
           checked={isActive}
           onChange={(e) => {
             setIsActive(e.target.checked)
-            setMessage(null)
+            setError('')
           }}
         />
       </td>
@@ -98,9 +100,9 @@ export default function VariantRow({ productId, variant }: Props) {
         >
           {t('Lưu')}
         </button>
-        {message && (
-          <p role={message.ok ? 'status' : 'alert'} className={`mt-1 text-xs ${message.ok ? 'text-emerald-700' : 'text-red-600'}`}>
-            {message.text}
+        {error && (
+          <p role="alert" className="mt-1 text-xs text-red-600">
+            {error}
           </p>
         )}
       </td>

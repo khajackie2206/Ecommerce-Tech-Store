@@ -19,7 +19,7 @@ export class AppController {
   // GET /api/v1/health - 200 when the database is reachable, 503 otherwise.
   // Docker and load balancers use this to know whether the API is ready.
   @Public()
-  @ApiOperation({ summary: 'Kiểm tra API và kết nối SQL Server' })
+  @ApiOperation({ summary: 'Kiểm tra API và kết nối PostgreSQL' })
   @Get('health')
   async getHealth(): Promise<HealthStatus> {
     const health = await this.appService.checkHealth();

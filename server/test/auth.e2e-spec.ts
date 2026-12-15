@@ -7,7 +7,7 @@ import { AppModule } from './../src/app.module.js';
 import { configureApp } from './../src/app.setup.js';
 import { User } from './../src/users/user.entity.js';
 
-// Register -> login flow against the real database (SQL Server must be running)
+// Register -> login flow against the real database (PostgreSQL must be running)
 describe('Auth (e2e)', () => {
   let app: INestApplication<App>;
   const email = `auth-e2e-${Date.now()}@test.local`;

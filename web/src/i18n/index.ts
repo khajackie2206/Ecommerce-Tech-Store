@@ -47,9 +47,7 @@ export function currentLanguage(): Language {
   return i18n.language === 'en' ? 'en' : 'vi'
 }
 
-// Marks a text that is translated later, where t() cannot run yet
-// (a constant outside a component). Returns the text unchanged; render it with t(LABEL).
-// `npm run i18n:check` finds these keys just like t('...') calls.
-export const tk = (key: string) => key
+// tk('...'): see tk.ts
+export { tk } from './tk.ts'
 
 export default i18n

@@ -7,21 +7,30 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "preview": "vite preview",
     "images": "node scripts/generate-product-images.mjs",
     "banners": "node scripts/generate-banner-images.mjs",
     "i18n:check": "node scripts/check-i18n.mjs"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.13",
     "@tailwindcss/vite": "^4.3.4",
     "@tanstack/react-query": "^5.108.4",
+    "date-fns": "^4.4.0",
     "i18next": "^27.2.11",
+    "lucide-react": "^1.89.0",
+    "radix-ui": "^1.8.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-hook-form": "^7.93.0",
     "react-i18next": "^18.0.3",
     "react-router": "^7.18.7",
     "recharts": "^3.11.3",
-    "tailwindcss": "^4.3.4"
+    "sonner": "^2.0.8",
+    "tailwindcss": "^4.3.4",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
@@ -30,6 +39,7 @@
     "@vitejs/plugin-react": "^6.1.2",
     "oxlint": "^1.90.0",
     "typescript": "~7.0.2",
-    "vite": "^8.3.6"
+    "vite": "^8.3.6",
+    "vitest": "^5.1.2"
   }
 }

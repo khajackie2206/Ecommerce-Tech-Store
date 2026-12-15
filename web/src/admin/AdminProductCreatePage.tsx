@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
+import { toast } from 'sonner'
 import FormErrors from '../components/FormErrors.tsx'
 import { ApiError } from '../lib/api.ts'
 import { useCreateProduct } from './admin-products.ts'
@@ -31,6 +32,7 @@ export default function AdminProductCreatePage() {
       })
       // Continue on the edit page: images can only be added once the product exists
       navigate(`/admin/san-pham/${created.id}`, { replace: true })
+      toast.success(t('Đã tạo sản phẩm, giờ có thể thêm ảnh'))
     } catch (error) {
       setErrors(error instanceof ApiError ? error.messages : [t('Có lỗi xảy ra')])
     }

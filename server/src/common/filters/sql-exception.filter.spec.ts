@@ -2,12 +2,13 @@ import type { ArgumentsHost } from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
 import { SqlExceptionFilter } from './sql-exception.filter.js';
 
-// Builds the error TypeORM throws, with a fake SQL Server driver error inside
-function sqlError(number: number, message: string): QueryFailedError {
+// Builds the error TypeORM throws, with a fake pg driver error inside
+// (code = PostgreSQL SQLSTATE)
+function sqlError(code: string, message: string): QueryFailedError {
   return new QueryFailedError(
     'SQL',
     [],
-    Object.assign(new Error(message), { number }),
+    Object.assign(new Error(message), { code }),
   );
 }
 
@@ -26,30 +27,36 @@ describe('SqlExceptionFilter', () => {
 
   beforeEach(() => vi.clearAllMocks());
 
-  it('turns a duplicate key (2627) into 409', () => {
-    filter.catch(sqlError(2627, 'Violation of UNIQUE KEY constraint'), host);
+  it('turns a duplicate key (23505) into 409', () => {
+    filter.catch(
+      sqlError(
+        '23505',
+        'duplicate key value violates unique constraint "UQ_Brands_slug"',
+      ),
+      host,
+    );
     expect(status).toHaveBeenCalledWith(409);
     expect(json).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'Dữ liệu đã tồn tại' }),
     );
   });
 
-  it('turns "row still in use" (547 REFERENCE) into 409', () => {
+  it('turns "row still in use" (23503 on delete) into 409', () => {
     filter.catch(
       sqlError(
-        547,
-        'The DELETE statement conflicted with the REFERENCE constraint "FK_Products_Categories"',
+        '23503',
+        'update or delete on table "Categories" violates foreign key constraint "FK_Products_Categories" on table "Products"',
       ),
       host,
     );
     expect(status).toHaveBeenCalledWith(409);
   });
 
-  it('turns a missing related row (547 FOREIGN KEY) into 400', () => {
+  it('turns a missing related row (23503 on insert) into 400', () => {
     filter.catch(
       sqlError(
-        547,
-        'The INSERT statement conflicted with the FOREIGN KEY constraint "FK_Products_Brands"',
+        '23503',
+        'insert or update on table "Products" violates foreign key constraint "FK_Products_Brands"',
       ),
       host,
     );
@@ -59,11 +66,11 @@ describe('SqlExceptionFilter', () => {
     );
   });
 
-  it('turns a CHECK violation (547 CHECK) into 400', () => {
+  it('turns a CHECK violation (23514) into 400', () => {
     filter.catch(
       sqlError(
-        547,
-        'The UPDATE statement conflicted with the CHECK constraint "CK_ProductVariants_salePrice"',
+        '23514',
+        'new row for relation "ProductVariants" violates check constraint "CK_ProductVariants_salePrice"',
       ),
       host,
     );
@@ -74,7 +81,7 @@ describe('SqlExceptionFilter', () => {
   });
 
   it('hides unexpected database errors behind a 500', () => {
-    filter.catch(sqlError(208, "Invalid object name 'Foo'"), host);
+    filter.catch(sqlError('42P01', 'relation "Foo" does not exist'), host);
     expect(status).toHaveBeenCalledWith(500);
     expect(json).toHaveBeenCalledWith(
       expect.objectContaining({ message: 'Lỗi cơ sở dữ liệu' }),

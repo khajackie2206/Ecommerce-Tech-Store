@@ -30,7 +30,8 @@ function sourceFiles(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name)
     if (entry.isDirectory()) return entry.name === 'i18n' && dir === SRC ? [] : sourceFiles(path)
-    return /\.(ts|tsx)$/.test(entry.name) ? [path] : []
+    // Tests are skipped: they hold Vietnamese sample data on purpose
+    return /\.(ts|tsx)$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [path] : []
   })
 }
 

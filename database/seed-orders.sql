@@ -6,79 +6,82 @@
 -- These orders are HISTORY: they do not take stock from ProductVariants.
 -- Prices are copied from the current variants, like a real order would.
 -- =============================================================================
-SET NOCOUNT ON;
-SET XACT_ABORT ON; -- any error rolls the whole script back
-BEGIN TRANSACTION;
 
--- The demo customer. The hash is not a real argon2 hash: nobody can log in with it.
-IF NOT EXISTS (SELECT 1 FROM Users WHERE email = 'khachmau@techstore.vn')
-  INSERT INTO Users (email, passwordHash, fullName, phone)
-  VALUES ('khachmau@techstore.vn', 'not-a-real-hash', N'Khách mẫu', '0900000000');
-
-DECLARE @userId UNIQUEIDENTIFIER =
-  (SELECT id FROM Users WHERE email = 'khachmau@techstore.vn');
-
--- Start over: remove the demo orders of a previous run (OrderItems: ON DELETE CASCADE)
-DELETE FROM Orders WHERE userId = @userId;
-
-DECLARE @i INT = 0;
-WHILE @i < 150
+-- A DO block runs procedural code (PL/pgSQL: variables, loops) once, in one transaction:
+-- any error rolls the whole script back
+DO $$
+DECLARE
+  v_user_id    UUID;
+  v_order_id   UUID;
+  v_days_ago   INT;
+  v_created_at TIMESTAMPTZ;
+  v_roll       INT;
+  v_status     VARCHAR(20);
+  v_code       VARCHAR(20);
 BEGIN
-  -- NEWID() is random every call; CHECKSUM turns it into an INT, ABS(...) % n into 0..n-1
-  DECLARE @daysAgo INT = ABS(CHECKSUM(NEWID())) % 60;
-  DECLARE @createdAt DATETIME2 = DATEADD(MINUTE, -(ABS(CHECKSUM(NEWID())) % 1440),
-                                 DATEADD(DAY, -@daysAgo, SYSUTCDATETIME()));
-  DECLARE @roll INT = ABS(CHECKSUM(NEWID())) % 100;
+  -- The demo customer. The hash is not a real argon2 hash: nobody can log in with it.
+  INSERT INTO "Users" (email, "passwordHash", "fullName", phone)
+  VALUES ('khachmau@techstore.vn', 'not-a-real-hash', 'Khách mẫu', '0900000000')
+  ON CONFLICT (email) DO NOTHING;
 
-  -- Recent orders are still in progress, older ones are finished
-  DECLARE @status VARCHAR(20) = CASE
-    WHEN @daysAgo < 2 AND @roll < 60 THEN 'pending'
-    WHEN @daysAgo < 4 AND @roll < 60 THEN 'confirmed'
-    WHEN @daysAgo < 6 AND @roll < 60 THEN 'shipping'
-    WHEN @roll < 12 THEN 'cancelled'
-    ELSE 'completed'
-  END;
+  SELECT id INTO v_user_id FROM "Users" WHERE email = 'khachmau@techstore.vn';
 
-  DECLARE @orderId UNIQUEIDENTIFIER = NEWID();
-  -- Same format as the API: TS + yyMMdd (Vietnam time) + 6 random characters
-  DECLARE @code VARCHAR(20) = 'TS' + FORMAT(DATEADD(HOUR, 7, @createdAt), 'yyMMdd')
-    + LEFT(REPLACE(CONVERT(VARCHAR(36), NEWID()), '-', ''), 6);
+  -- Start over: remove the demo orders of a previous run (OrderItems: ON DELETE CASCADE)
+  DELETE FROM "Orders" WHERE "userId" = v_user_id;
 
-  -- Totals are 0 for now: CK_Orders_total (total = subtotal + shippingFee) still holds
-  INSERT INTO Orders (id, code, userId, status, paymentMethod, subtotal, shippingFee, total,
-                      shippingName, shippingPhone, shippingAddress, createdAt, updatedAt)
-  VALUES (@orderId, @code, @userId, @status,
-          CASE WHEN @roll % 3 = 0 THEN 'bank_transfer' ELSE 'cod' END,
-          0, 0, 0, N'Khách mẫu', '0900000000', N'1 Lê Lợi, Quận 1, TP.HCM',
-          @createdAt, @createdAt);
+  FOR i IN 1..150 LOOP
+    -- random() is a number in [0, 1): floor(random() * n) gives 0..n-1
+    v_days_ago := floor(random() * 60);
+    v_created_at := now() - make_interval(days => v_days_ago, mins => floor(random() * 1440)::int);
+    v_roll := floor(random() * 100);
 
-  -- 1 or 2 random variants of active products, 1-2 units each (accessories up to 3)
-  INSERT INTO OrderItems (orderId, variantId, productName, variantName, unitPrice, quantity)
-  SELECT TOP (1 + @roll % 2)
-    @orderId, v.id, p.name, v.name, COALESCE(v.salePrice, v.price),
-    CASE WHEN COALESCE(v.salePrice, v.price) < 1000000 THEN 1 + ABS(CHECKSUM(NEWID())) % 3
-         ELSE 1 + ABS(CHECKSUM(NEWID())) % 2 END
-  FROM ProductVariants v
-  JOIN Products p ON p.id = v.productId
-  WHERE v.isActive = 1 AND p.isActive = 1
-  ORDER BY NEWID(); -- random order = random pick
+    -- Recent orders are still in progress, older ones are finished
+    v_status := CASE
+      WHEN v_days_ago < 2 AND v_roll < 60 THEN 'pending'
+      WHEN v_days_ago < 4 AND v_roll < 60 THEN 'confirmed'
+      WHEN v_days_ago < 6 AND v_roll < 60 THEN 'shipping'
+      WHEN v_roll < 12 THEN 'cancelled'
+      ELSE 'completed'
+    END;
 
-  -- Now the real totals, with the shop's shipping rule (free from 2,000,000)
-  UPDATE o SET
-    subtotal = t.subtotal,
-    shippingFee = CASE WHEN t.subtotal >= 2000000 THEN 0 ELSE 30000 END,
-    total = t.subtotal + CASE WHEN t.subtotal >= 2000000 THEN 0 ELSE 30000 END
-  FROM Orders o
-  CROSS APPLY (SELECT SUM(unitPrice * quantity) AS subtotal
-               FROM OrderItems WHERE orderId = o.id) t
-  WHERE o.id = @orderId;
+    v_order_id := gen_random_uuid();
+    -- Same format as the API: TS + yyMMdd (Vietnam time) + 6 random characters
+    v_code := 'TS' || to_char(v_created_at AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYMMDD')
+      || upper(left(replace(gen_random_uuid()::text, '-', ''), 6));
 
-  SET @i += 1;
-END;
+    -- Totals are 0 for now: CK_Orders_total (total = subtotal + shippingFee) still holds
+    INSERT INTO "Orders" (id, code, "userId", status, "paymentMethod", subtotal, "shippingFee", total,
+                          "shippingName", "shippingPhone", "shippingAddress", "createdAt", "updatedAt")
+    VALUES (v_order_id, v_code, v_user_id, v_status,
+            CASE WHEN v_roll % 3 = 0 THEN 'bank_transfer' ELSE 'cod' END,
+            0, 0, 0, 'Khách mẫu', '0900000000', '1 Lê Lợi, Quận 1, TP.HCM',
+            v_created_at, v_created_at);
 
-COMMIT;
+    -- 1 or 2 random variants of active products, 1-2 units each (accessories up to 3)
+    INSERT INTO "OrderItems" ("orderId", "variantId", "productName", "variantName", "unitPrice", quantity)
+    SELECT v_order_id, v.id, p.name, v.name, COALESCE(v."salePrice", v.price),
+      CASE WHEN COALESCE(v."salePrice", v.price) < 1000000 THEN 1 + floor(random() * 3)
+           ELSE 1 + floor(random() * 2) END
+    FROM "ProductVariants" v
+    JOIN "Products" p ON p.id = v."productId"
+    WHERE v."isActive" AND p."isActive"
+    ORDER BY random() -- random order = random pick
+    LIMIT 1 + v_roll % 2;
+
+    -- Now the real totals, with the shop's shipping rule (free from 2,000,000)
+    UPDATE "Orders" o SET
+      subtotal = t.subtotal,
+      "shippingFee" = CASE WHEN t.subtotal >= 2000000 THEN 0 ELSE 30000 END,
+      total = t.subtotal + CASE WHEN t.subtotal >= 2000000 THEN 0 ELSE 30000 END
+    FROM (SELECT SUM("unitPrice" * quantity) AS subtotal
+          FROM "OrderItems" WHERE "orderId" = v_order_id) t
+    WHERE o.id = v_order_id;
+  END LOOP;
+END $$;
 
 -- What we just created
-SELECT status, COUNT(*) AS orders, SUM(total) AS total
-FROM Orders WHERE userId = @userId
-GROUP BY status ORDER BY orders DESC;
+SELECT o.status, COUNT(*) AS orders, SUM(o.total) AS total
+FROM "Orders" o
+JOIN "Users" u ON u.id = o."userId"
+WHERE u.email = 'khachmau@techstore.vn'
+GROUP BY o.status ORDER BY orders DESC;

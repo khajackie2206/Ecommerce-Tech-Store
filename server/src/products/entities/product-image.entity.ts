@@ -23,7 +23,7 @@ export class ProductImage {
   @JoinColumn({ name: 'productId' })
   product: Relation<Product>;
 
-  @Column({ type: 'nvarchar', length: 500 })
+  @Column({ type: 'varchar', length: 500 })
   url: string;
 
   @Column({ type: 'int', default: 0 })

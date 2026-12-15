@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { ApiError } from '../lib/api.ts'
 import type { AdminProduct } from '../lib/types.ts'
 import { useDeleteImage, useUpdateProduct, useUploadImage } from './admin-products.ts'
@@ -12,11 +13,12 @@ export default function ProductImages({ product }: { product: AdminProduct }) {
   const updateProduct = useUpdateProduct(product.id)
   const [error, setError] = useState('')
 
-  // Turn any failed request into a message under the title
-  async function run(action: () => Promise<unknown>) {
+  // Run one request: a toast when it worked, a message under the title when it failed
+  async function run(action: () => Promise<unknown>, success: string) {
     setError('')
     try {
       await action()
+      toast.success(success)
     } catch (e) {
       setError(e instanceof ApiError ? e.message : t('Có lỗi xảy ra'))
     }
@@ -25,7 +27,7 @@ export default function ProductImages({ product }: { product: AdminProduct }) {
   function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     event.target.value = '' // so choosing the same file again still triggers onChange
-    if (file) run(() => upload.mutateAsync(file))
+    if (file) run(() => upload.mutateAsync(file), t('Đã tải ảnh lên'))
   }
 
   const images = product.images ?? []
@@ -67,7 +69,7 @@ export default function ProductImages({ product }: { product: AdminProduct }) {
               ) : (
                 <button
                   type="button"
-                  onClick={() => run(() => updateProduct.mutateAsync({ thumbnailUrl: image.url }))}
+                  onClick={() => run(() => updateProduct.mutateAsync({ thumbnailUrl: image.url }), t('Đã đổi ảnh đại diện sản phẩm'))}
                   className="text-brand-600 underline"
                 >
                   {t('Đặt làm ảnh đại diện')}
@@ -75,7 +77,7 @@ export default function ProductImages({ product }: { product: AdminProduct }) {
               )}
               <button
                 type="button"
-                onClick={() => window.confirm(t('Xoá ảnh này?')) && run(() => deleteImage.mutateAsync(image.id))}
+                onClick={() => window.confirm(t('Xoá ảnh này?')) && run(() => deleteImage.mutateAsync(image.id), t('Đã xoá ảnh'))}
                 className="ml-3 text-red-600 underline"
               >
                 {t('Xoá')}

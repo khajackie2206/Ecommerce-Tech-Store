@@ -7,7 +7,7 @@ import { configureApp } from './../src/app.setup.js';
 import { User } from './../src/users/user.entity.js';
 import { UsersService } from './../src/users/users.service.js';
 
-// Checks that the User entity matches the real Users table (SQL Server must be running)
+// Checks that the User entity matches the real Users table (PostgreSQL must be running)
 describe('Users (e2e)', () => {
   let app: INestApplication<App>;
   // A unique email per run, so the test can be repeated without "already exists" errors
@@ -37,7 +37,7 @@ describe('Users (e2e)', () => {
       fullName: 'Test User',
     });
 
-    // Values filled in by SQL Server: GUID id, role/isActive defaults, dates
+    // Values filled in by PostgreSQL: UUID id, role/isActive defaults, dates
     expect(created.id).toMatch(/^[0-9A-F-]{36}$/i);
     expect(created.role).toBe('customer');
     expect(created.isActive).toBe(true);

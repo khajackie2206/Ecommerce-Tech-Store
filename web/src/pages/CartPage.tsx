@@ -1,4 +1,4 @@
-import { CartIcon } from '../components/Icons.tsx'
+import { ShoppingCartIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { maxQuantity, useCart } from '../cart/cart-context.ts'
@@ -13,7 +13,7 @@ export default function CartPage() {
     return (
       <section className="rounded-2xl bg-white px-6 py-14 text-center shadow-sm">
         <span className="mx-auto grid size-16 place-items-center rounded-full bg-brand-50 text-brand-600">
-          <CartIcon className="size-8" />
+          <ShoppingCartIcon className="size-8" />
         </span>
         <h1 className="mt-4 text-xl font-bold">{t('Giỏ hàng trống')}</h1>
         <p className="mt-2 text-slate-500">{t('Hãy chọn vài món bạn thích nhé.')}</p>

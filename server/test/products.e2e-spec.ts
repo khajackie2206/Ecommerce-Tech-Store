@@ -8,7 +8,7 @@ import { configureApp } from './../src/app.setup.js';
 import { bearer } from './auth-helper.js';
 import { Product } from './../src/products/entities/product.entity.js';
 
-// Checks that the product entities match the real tables (SQL Server must be running)
+// Checks that the product entities match the real tables (PostgreSQL must be running)
 describe('Product entities (e2e)', () => {
   let app: INestApplication<App>;
 

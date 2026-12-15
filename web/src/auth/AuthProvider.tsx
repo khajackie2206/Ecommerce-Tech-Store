@@ -5,7 +5,7 @@ import type { AuthResponse, User } from '../lib/types.ts'
 import { AuthContext, type AuthState, type RegisterInput } from './auth-context.ts'
 
 // First part of the queryKey of every cached query that holds personal data
-const PRIVATE_QUERY_KEYS = ['me', 'orders', 'order', 'admin']
+const PRIVATE_QUERY_KEYS = ['me', 'orders', 'order', 'addresses', 'admin']
 
 // Forget everything that belongs to the logged-in user, so the next person
 // on this browser never sees the previous user's orders from the cache

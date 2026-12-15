@@ -42,7 +42,7 @@ describe('CreateCategoryDto', () => {
     await expect(invalidFields(body)).resolves.toContain(field);
   });
 
-  // The DTO limit must match the column: slug is VARCHAR(120) in schema.sql
+  // The DTO limit must match the column: slug is VARCHAR(120) in the Baseline migration
   it('accepts a slug of exactly 120 characters', async () => {
     const slug = 'a'.repeat(120);
     await expect(invalidFields({ ...valid, slug })).resolves.toEqual([]);

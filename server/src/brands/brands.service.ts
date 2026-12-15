@@ -23,7 +23,7 @@ export class BrandsService {
     return this.brandsRepo.find({ order: { name: 'ASC' } });
   }
 
-  // SELECT ... WHERE id = @0
+  // SELECT ... WHERE id = $1
   async findOne(id: number): Promise<Brand> {
     const brand = await this.brandsRepo.findOneBy({ id });
     if (!brand) throw new NotFoundException(`Không tìm thấy hãng id=${id}`);
@@ -45,11 +45,11 @@ export class BrandsService {
 
   async remove(id: number): Promise<void> {
     const brand = await this.findOne(id); // throws 404 when missing
-    await this.brandsRepo.remove(brand); // DELETE FROM Brands WHERE id = @0
+    await this.brandsRepo.remove(brand); // DELETE FROM "Brands" WHERE id = $1
   }
 
   // Slugs appear in URLs, so two brands can't share one (409 Conflict).
-  // The UNIQUE constraint in SQL Server is the final safety net.
+  // The UNIQUE constraint in PostgreSQL is the final safety net.
   private async ensureSlugIsFree(
     slug: string,
     exceptId?: number,

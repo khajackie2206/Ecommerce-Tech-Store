@@ -1,4 +1,4 @@
-import Anthropic from '@anthropic-ai/sdk';
+import { Anthropic } from '@anthropic-ai/sdk';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { FREE_SHIPPING_FROM, SHIPPING_FEE } from '../orders/orders.service.js';
@@ -48,7 +48,7 @@ Shop policies (the only ones; promise nothing else):
 - Delivery: free for orders from ${FREE_SHIPPING_FROM.toLocaleString('vi-VN')}đ, otherwise ${SHIPPING_FEE.toLocaleString('vi-VN')}đ. Usually 1-3 days depending on the area.
 - Payment: cash on delivery (COD) or bank transfer. No online installment plans yet.
 - Returns: within 30 days for manufacturing defects. All products are genuine with the official warranty.
-- Contact: hotline ${HOTLINE} (8:00-21:00 every day), email ${SUPPORT_EMAIL}. The customer can also message staff on Messenger or Zalo with the buttons at the top of this chat window.
+- Contact: hotline ${HOTLINE} (8:00-21:00 every day), email ${SUPPORT_EMAIL}. When the shop has set them, buttons for Messenger, Zalo and Facebook are added under your answer automatically: never write those links yourself.
 - Orders: listed under "Đơn hàng của tôi" after logging in; an order still waiting for confirmation can be cancelled there.
 
 How to answer:

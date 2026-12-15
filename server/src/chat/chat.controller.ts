@@ -12,11 +12,11 @@ import {
   ApiTags,
   ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
-import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { Public } from '../auth/decorators/public.decorator.js';
 import type { JwtPayload } from '../auth/jwt-payload.js';
 import { requestLang } from '../common/i18n/translate.js';
+import { ChatRateLimitGuard } from './chat-rate-limit.guard.js';
 import { ChatService } from './chat.service.js';
 import type { ChatReply } from './chat.types.js';
 import { ChatMessageDto } from './dto/chat-message.dto.js';
@@ -32,7 +32,7 @@ export class ChatController {
   // Anyone can chat, logged in or not. A logged-in customer can also ask about their orders.
   // Rate limited per visitor: every message may cost a paid AI call.
   @Public()
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(ChatRateLimitGuard)
   @ApiOperation({
     summary:
       'Hỏi trợ lý TechStore (Claude nếu có ANTHROPIC_API_KEY, không thì bot kịch bản)',

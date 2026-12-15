@@ -1,10 +1,13 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { toast } from 'sonner'
 import ErrorBox from '../components/ErrorBox.tsx'
-import { tk } from '../i18n/index.ts'
+import { tk, type Language } from '../i18n/index.ts'
+import { DATE_LOCALES } from '../lib/calendar.ts'
 import { formatDateTime } from '../lib/format.ts'
 import type { Banner } from '../lib/types.ts'
-import { bannerState, useAdminBanners, useDeleteBanner, useUpdateBanner, type BannerState } from './admin-banners.ts'
+import { useAdminBanners, useDeleteBanner, useUpdateBanner } from './admin-banners.ts'
+import { bannerState, bannerTiming, type BannerState } from './banner-schedule.ts'
 
 const STATES: Record<BannerState, { label: string; className: string }> = {
   live: { label: tk('Đang hiển thị'), className: 'bg-emerald-50 text-emerald-700' },
@@ -15,14 +18,15 @@ const STATES: Record<BannerState, { label: string; className: string }> = {
 
 // Admin > Banner: the slides of the home page, in display order
 export default function AdminBannerListPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const { locale } = DATE_LOCALES[i18n.language as Language] ?? DATE_LOCALES.vi
   const { data: banners, isPending, isError, error, refetch } = useAdminBanners()
   const update = useUpdateBanner()
   const remove = useDeleteBanner()
 
   function handleDelete(banner: Banner) {
     if (window.confirm(t('Xoá banner "{{title}}"? Không thể hoàn tác.', { title: banner.title }))) {
-      remove.mutate(banner.id)
+      remove.mutate(banner.id, { onSuccess: () => toast.success(t('Đã xoá banner')) })
     }
   }
 
@@ -60,6 +64,7 @@ export default function AdminBannerListPage() {
       <ul className="space-y-3">
         {banners?.map((banner) => {
           const state = STATES[bannerState(banner)]
+          const timing = bannerTiming(banner, locale)
           return (
             <li key={banner.id} className="flex flex-col gap-4 rounded-xl bg-white p-3 shadow-sm sm:flex-row sm:items-center">
               <Link to={`/admin/banner/${banner.id}`} className="shrink-0">
@@ -75,6 +80,8 @@ export default function AdminBannerListPage() {
                     {banner.title}
                   </Link>
                   <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${state.className}`}>{t(state.label)}</span>
+                  {/* "Bắt đầu sau 2 ngày" / "Đã kết thúc 3 giờ trước" (date-fns formatDistance) */}
+                  {timing && <span className="text-xs text-slate-500">{t(timing.key, { time: timing.time })}</span>}
                 </div>
                 {banner.subtitle && <p className="line-clamp-1 text-slate-500">{banner.subtitle}</p>}
                 <p className="text-xs text-slate-400">
@@ -92,7 +99,12 @@ export default function AdminBannerListPage() {
                 <button
                   type="button"
                   disabled={update.isPending}
-                  onClick={() => update.mutate({ id: banner.id, input: { isActive: !banner.isActive } })}
+                  onClick={() =>
+                    update.mutate(
+                      { id: banner.id, input: { isActive: !banner.isActive } },
+                      { onSuccess: () => toast.success(banner.isActive ? t('Đã ẩn banner') : t('Đã hiện banner')) },
+                    )
+                  }
                   className="rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50 disabled:opacity-50"
                 >
                   {banner.isActive ? t('Ẩn') : t('Hiện')}

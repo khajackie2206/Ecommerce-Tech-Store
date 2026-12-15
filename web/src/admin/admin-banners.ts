@@ -64,13 +64,3 @@ export function useUploadBannerImage() {
     },
   })
 }
-
-// Where a banner stands right now, for the badge in the list
-export type BannerState = 'live' | 'hidden' | 'scheduled' | 'expired'
-
-export function bannerState(banner: Banner, now = Date.now()): BannerState {
-  if (!banner.isActive) return 'hidden'
-  if (banner.startsAt && new Date(banner.startsAt).getTime() > now) return 'scheduled'
-  if (banner.endsAt && new Date(banner.endsAt).getTime() <= now) return 'expired'
-  return 'live'
-}

@@ -34,11 +34,12 @@ function fakeQueryBuilder(rows: object[], total: number) {
   qb.getQuery = vi.fn().mockReturnValue('SELECT ...');
   qb.getParameters = vi.fn().mockReturnValue({});
   qb.getRawMany = vi.fn().mockResolvedValue(rows);
-  qb.getRawOne = vi.fn().mockResolvedValue({ total });
+  qb.getRawOne = vi.fn().mockResolvedValue({ total: String(total) });
   return qb;
 }
 
-// A row as SQL Server returns it for the list query (flat, aliased columns)
+// A row as PostgreSQL returns it for the list query (flat, aliased columns).
+// NUMERIC and bigint values arrive as strings from the pg driver.
 const rawRow = {
   id: 7,
   name: 'iPhone 17',
@@ -50,9 +51,9 @@ const rawRow = {
   categorySlug: 'dien-thoai',
   brandName: 'Apple',
   brandSlug: 'apple',
-  fromPrice: 22990000,
-  listPrice: 24990000,
-  totalStock: 0,
+  fromPrice: '22990000.00',
+  listPrice: '24990000.00',
+  totalStock: '0',
 };
 
 // Same defaults the DTO gives when the query string is empty
@@ -119,7 +120,7 @@ describe('ProductsService', () => {
         category: 'laptop',
       });
       // The search text goes in a parameter, wrapped in % for LIKE
-      expect(qb.andWhere).toHaveBeenCalledWith('p.name LIKE :q', {
+      expect(qb.andWhere).toHaveBeenCalledWith('p.name ILIKE :q', {
         q: '%asus%',
       });
       expect(qb.andWhere).toHaveBeenCalledTimes(2); // no brand, no featured

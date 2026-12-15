@@ -3,25 +3,25 @@ import { Link, NavLink, Outlet } from 'react-router'
 import { useAuth } from '../auth/auth-context.ts'
 import Avatar from '../components/Avatar.tsx'
 import {
-  BoltIcon,
-  BoxIcon,
-  ChartIcon,
-  CogIcon,
-  LogoutIcon,
-  PhotoIcon,
+  ChartColumnIcon,
+  ImageIcon,
+  LogOutIcon,
+  PackageIcon,
   ReceiptIcon,
+  SettingsIcon,
   StoreIcon,
-} from '../components/Icons.tsx'
+  ZapIcon,
+} from 'lucide-react'
 import LanguageSwitcher from '../components/LanguageSwitcher.tsx'
 import { tk } from '../i18n/index.ts'
 
 // Side menu of the admin area. NavLink adds the "active" style to the current page.
 const NAV = [
-  { to: '/admin', label: tk('Tổng quan'), icon: ChartIcon },
-  { to: '/admin/san-pham', label: tk('Sản phẩm'), icon: BoxIcon },
+  { to: '/admin', label: tk('Tổng quan'), icon: ChartColumnIcon },
+  { to: '/admin/san-pham', label: tk('Sản phẩm'), icon: PackageIcon },
   { to: '/admin/don-hang', label: tk('Đơn hàng'), icon: ReceiptIcon },
-  { to: '/admin/banner', label: tk('Banner'), icon: PhotoIcon },
-  { to: '/admin/cai-dat', label: tk('Cài đặt'), icon: CogIcon },
+  { to: '/admin/banner', label: tk('Banner'), icon: ImageIcon },
+  { to: '/admin/cai-dat', label: tk('Cài đặt'), icon: SettingsIcon },
 ]
 
 export default function AdminLayout() {
@@ -34,7 +34,7 @@ export default function AdminLayout() {
         <div className="flex items-center justify-between gap-4 px-4 py-3">
           <Link to="/admin" className="flex items-center gap-2 text-lg font-bold">
             <span className="grid size-8 place-items-center rounded-lg bg-brand-600 text-white">
-              <BoltIcon className="size-4" fill="currentColor" />
+              <ZapIcon className="size-4" fill="currentColor" />
             </span>
             TechStore <span className="text-brand-400">Admin</span>
           </Link>
@@ -57,7 +57,7 @@ export default function AdminLayout() {
               title={t('Đăng xuất')}
               className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
             >
-              <LogoutIcon className="size-4" />
+              <LogOutIcon className="size-4" />
               <span className="hidden sm:inline">{t('Đăng xuất')}</span>
             </button>
           </div>

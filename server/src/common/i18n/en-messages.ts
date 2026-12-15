@@ -65,6 +65,13 @@ export const EN_MESSAGES: Record<string, string> = {
   'variantId không hợp lệ': 'variantId is invalid',
   'variantId phải là số nguyên': 'variantId must be an integer',
 
+  // Address book
+  'Mỗi tài khoản lưu tối đa 5 địa chỉ': 'You can save at most 5 addresses',
+  'Tên người nhận tối thiểu 2 ký tự':
+    'Recipient name must be at least 2 characters',
+  'Địa chỉ tối thiểu 10 ký tự': 'Address must be at least 10 characters',
+  'isDefault phải là true hoặc false': 'isDefault must be true or false',
+
   // Catalog
   'Dung lượng tối đa 50 ký tự': 'Storage is at most 50 characters',
   'Giá khuyến mãi phải là số nguyên (VND)':
@@ -200,6 +207,7 @@ const NOT_FOUND_THINGS: Record<string, string> = {
   'phiên bản': 'Variant',
   'sản phẩm': 'Product',
   'đơn hàng': 'Order',
+  'địa chỉ': 'Address',
   ảnh: 'Image',
 };
 
@@ -207,7 +215,7 @@ const NOT_FOUND_THINGS: Record<string, string> = {
 // Each pattern captures the values so the English text can reuse them.
 export const EN_PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [
-    /^Không tìm thấy (banner|danh mục|hãng|phiên bản|sản phẩm|đơn hàng|ảnh) (.+)$/,
+    /^Không tìm thấy (banner|danh mục|hãng|phiên bản|sản phẩm|đơn hàng|địa chỉ|ảnh) (.+)$/,
     (thing, rest) => `${NOT_FOUND_THINGS[thing]} ${rest} not found`,
   ],
   [/^SKU "(.+)" đã được dùng$/, (sku) => `SKU "${sku}" is already in use`],

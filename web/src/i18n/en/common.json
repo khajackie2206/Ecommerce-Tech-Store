@@ -69,7 +69,7 @@
   "miễn phí": "toll-free",
   "Tra cứu đơn hàng": "Track your order",
   "Nguồn ảnh sản phẩm": "Product photo credits",
-  "© TechStore - dự án học NestJS + SQL Server + React": "© TechStore - a NestJS + SQL Server + React learning project",
+  "© TechStore - dự án học NestJS + PostgreSQL + React": "© TechStore - a NestJS + PostgreSQL + React learning project",
   "đang kiểm tra...": "checking...",
   "đã kết nối": "connected",
   "không kết nối được": "unreachable",
@@ -139,5 +139,10 @@
   "Thêm vào giỏ": "Add to cart",
   "Xem giỏ hàng": "View cart",
   "Đặc điểm nổi bật": "Highlights",
-  "Thông số kỹ thuật": "Specifications"
+  "Thông số kỹ thuật": "Specifications",
+  "Chọn ngày": "Pick a date",
+  "Tháng trước": "Previous month",
+  "Tháng sau": "Next month",
+  "Giờ": "Time",
+  "Xoá ngày": "Clear date"
 }

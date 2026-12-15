@@ -6,7 +6,7 @@ import { currentLanguage, tk } from '../i18n/index.ts'
 import { api } from '../lib/api.ts'
 import { formatPrice } from '../lib/format.ts'
 import type { ChatReply, ChatTurn } from '../lib/types.ts'
-import { ChatIcon, CloseIcon, SendIcon } from './Icons.tsx'
+import { MessageCircleMoreIcon, SendIcon, XIcon } from 'lucide-react'
 import SocialLinks from './SocialLinks.tsx'
 
 // One bubble in the conversation
@@ -105,7 +105,7 @@ export default function ChatWidget() {
         >
           <header className="flex items-center gap-3 bg-brand-600 px-4 py-3 text-white">
             <span className="grid size-9 place-items-center rounded-full bg-white/20">
-              <ChatIcon className="size-5" />
+              <MessageCircleMoreIcon className="size-5" />
             </span>
             <div className="flex-1">
               <p className="font-semibold leading-tight">{t('Trợ lý TechStore')}</p>
@@ -126,7 +126,7 @@ export default function ChatWidget() {
               aria-label={t('Đóng')}
               className="rounded-lg p-1 hover:bg-white/15"
             >
-              <CloseIcon />
+              <XIcon />
             </button>
           </header>
 
@@ -200,7 +200,7 @@ export default function ChatWidget() {
         aria-label={open ? t('Đóng trợ lý') : t('Mở trợ lý chat')}
         className="grid size-14 place-items-center rounded-full bg-brand-600 text-white shadow-lg ring-4 ring-white transition hover:scale-105 hover:bg-brand-700"
       >
-        {open ? <CloseIcon className="size-6" /> : <ChatIcon className="size-7" />}
+        {open ? <XIcon className="size-6" /> : <MessageCircleMoreIcon className="size-7" />}
       </button>
     </div>
   )

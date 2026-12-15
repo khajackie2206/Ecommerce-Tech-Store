@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import ErrorBox from '../components/ErrorBox.tsx'
 import FormErrors from '../components/FormErrors.tsx'
-import { FacebookIcon, MessengerIcon, ZaloIcon } from '../components/Icons.tsx'
+import { FacebookIcon, MessengerIcon, ZaloIcon } from '../components/BrandIcons.tsx'
 import { tk } from '../i18n/index.ts'
 import { ApiError } from '../lib/api.ts'
 import { useShopSettings } from '../lib/queries.ts'
@@ -61,26 +62,19 @@ function SettingsForm({ saved }: { saved: ShopSettings }) {
   const { t } = useTranslation()
   const [value, setValue] = useState(saved)
   const update = useUpdateSettings()
-  const [done, setDone] = useState(false)
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setDone(false)
     const trimmed = Object.fromEntries(
       Object.entries(value).map(([key, link]) => [key, link.trim()]),
     ) as ShopSettings
-    update.mutate(trimmed, { onSuccess: () => setDone(true) })
+    update.mutate(trimmed, { onSuccess: () => toast.success(t('Đã lưu cài đặt.')) })
   }
 
   const saveError = update.error
   return (
     <form onSubmit={handleSubmit} className="max-w-2xl space-y-4 rounded-xl bg-white p-5 shadow-sm">
       {saveError && <FormErrors messages={saveError instanceof ApiError ? saveError.messages : [saveError.message]} />}
-      {done && (
-        <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
-          {t('Đã lưu cài đặt.')}
-        </p>
-      )}
 
       {FIELDS.map(({ key, label, hint, placeholder, icon: FieldIcon }) => (
         <label key={key} className="block text-sm font-medium">

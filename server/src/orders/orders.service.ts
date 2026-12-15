@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import {
   DataSource,
-  Like,
+  ILike,
   type EntityManager,
   type FindOptionsWhere,
 } from 'typeorm';
@@ -74,7 +74,7 @@ export class OrdersService {
         };
       });
 
-      // Take the stock: UPDATE ProductVariants SET stock = stock - @0 WHERE id = @1
+      // Take the stock: UPDATE "ProductVariants" SET stock = stock - $1 WHERE id = $2
       for (const item of items) {
         await manager.decrement(
           ProductVariant,
@@ -145,7 +145,9 @@ export class OrdersService {
       const order = await manager
         .getRepository(Order)
         .createQueryBuilder('o')
-        .setLock('pessimistic_write')
+        // FOR UPDATE OF "o": lock the order row only. PostgreSQL refuses to lock
+        // the optional side of a LEFT JOIN (an order could have no items)
+        .setLock('pessimistic_write', undefined, ['o'])
         .leftJoinAndSelect('o.items', 'i')
         .where('o.code = :code AND o.userId = :userId', { code, userId })
         .getOne();
@@ -156,7 +158,7 @@ export class OrdersService {
       }
 
       await this.restoreStock(manager, order);
-      // UPDATE Orders SET status = 'cancelled', updatedAt = ... WHERE id = @0
+      // UPDATE "Orders" SET status = 'cancelled', "updatedAt" = ... WHERE id = $1
       await manager.update(Order, { id: order.id }, { status: 'cancelled' });
       order.status = 'cancelled';
       return order;
@@ -174,9 +176,9 @@ export class OrdersService {
     // Array = OR: code LIKE ... OR shippingPhone LIKE ... OR shippingName LIKE ...
     const where = q
       ? [
-          { ...base, code: Like(`%${q}%`) },
-          { ...base, shippingPhone: Like(`%${q}%`) },
-          { ...base, shippingName: Like(`%${q}%`) },
+          { ...base, code: ILike(`%${q}%`) },
+          { ...base, shippingPhone: ILike(`%${q}%`) },
+          { ...base, shippingName: ILike(`%${q}%`) },
         ]
       : base;
 
@@ -207,7 +209,9 @@ export class OrdersService {
       const order = await manager
         .getRepository(Order)
         .createQueryBuilder('o')
-        .setLock('pessimistic_write')
+        // FOR UPDATE OF "o": lock the order row only. PostgreSQL refuses to lock
+        // the optional side of a LEFT JOIN (an order could have no items)
+        .setLock('pessimistic_write', undefined, ['o'])
         .leftJoinAndSelect('o.items', 'i')
         .where('o.code = :code', { code })
         .getOne();
@@ -239,7 +243,7 @@ export class OrdersService {
     }
   }
 
-  // SELECT the variants WITH (UPDLOCK, ROWLOCK): until this transaction ends, any other
+  // SELECT the variants ... FOR UPDATE: until this transaction ends, any other
   // transaction that wants to lock the same rows WAITS. Two customers buying the last
   // phone at the same moment are served one after the other, never both.
   private async lockVariants(
@@ -249,7 +253,8 @@ export class OrdersService {
     const variants = await manager
       .getRepository(ProductVariant)
       .createQueryBuilder('v')
-      .setLock('pessimistic_write')
+      // FOR UPDATE OF "v": lock the variants, not their products
+      .setLock('pessimistic_write', undefined, ['v'])
       .innerJoinAndSelect('v.product', 'p')
       .where('v.id IN (:...ids)', { ids })
       .getMany();

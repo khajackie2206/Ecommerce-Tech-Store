@@ -1,6 +1,6 @@
 {
   "recommendations": [
-    "ms-mssql.mssql",
+    "ms-ossdata.vscode-pgsql",
     "esbenp.prettier-vscode",
     "bradlc.vscode-tailwindcss",
     "oxc.oxc-vscode",

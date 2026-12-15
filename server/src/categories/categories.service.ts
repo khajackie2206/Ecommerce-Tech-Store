@@ -23,7 +23,7 @@ export class CategoriesService {
     return this.categoriesRepo.find({ order: { sortOrder: 'ASC' } });
   }
 
-  // SELECT ... WHERE id = @0
+  // SELECT ... WHERE id = $1
   async findOne(id: number): Promise<Category> {
     const category = await this.categoriesRepo.findOneBy({ id });
     if (!category) {
@@ -47,11 +47,11 @@ export class CategoriesService {
 
   async remove(id: number): Promise<void> {
     const category = await this.findOne(id); // throws 404 when missing
-    await this.categoriesRepo.remove(category); // DELETE FROM Categories WHERE id = @0
+    await this.categoriesRepo.remove(category); // DELETE FROM "Categories" WHERE id = $1
   }
 
   // Slugs appear in URLs, so two categories can't share one (409 Conflict).
-  // The UNIQUE constraint in SQL Server is the final safety net.
+  // The UNIQUE constraint in PostgreSQL is the final safety net.
   private async ensureSlugIsFree(
     slug: string,
     exceptId?: number,

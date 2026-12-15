@@ -7,7 +7,7 @@ import { Brand } from './brands.entity.js';
 describe('BrandsService', () => {
   let service: BrandsService;
 
-  // Fake repository: unit tests run without SQL Server
+  // Fake repository: unit tests run without a database
   const fakeRepo = {
     find: vi.fn(),
     findOneBy: vi.fn(),

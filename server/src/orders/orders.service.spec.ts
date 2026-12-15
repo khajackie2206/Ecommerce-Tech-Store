@@ -126,6 +126,10 @@ describe('OrdersService.create', () => {
   it('locks the variant rows it reads', async () => {
     lockedRows = [variant({})];
     await order([{ variantId: 4, quantity: 1 }]);
-    expect(queryBuilder.setLock).toHaveBeenCalledWith('pessimistic_write');
+    expect(queryBuilder.setLock).toHaveBeenCalledWith(
+      'pessimistic_write',
+      undefined,
+      ['v'],
+    );
   });
 });

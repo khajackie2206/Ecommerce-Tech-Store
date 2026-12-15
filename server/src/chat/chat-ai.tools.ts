@@ -1,4 +1,4 @@
-import type Anthropic from '@anthropic-ai/sdk';
+import type { Anthropic } from '@anthropic-ai/sdk';
 import type { Order } from '../orders/entities/order.entity.js';
 import type { ProductListItem } from '../products/dto/product-list.dto.js';
 import type { Product } from '../products/entities/product.entity.js';

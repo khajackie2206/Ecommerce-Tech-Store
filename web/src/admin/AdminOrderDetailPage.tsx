@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
+import { toast } from 'sonner'
 import ErrorBox from '../components/ErrorBox.tsx'
 import OrderStatusBadge from '../components/OrderStatusBadge.tsx'
 import { ApiError } from '../lib/api.ts'
@@ -24,7 +25,7 @@ export default function AdminOrderDetailPage() {
 
   function moveTo(next: OrderStatus) {
     if (next === 'cancelled' && !window.confirm(t('Huỷ đơn {{code}}? Tồn kho sẽ được trả lại.', { code }))) return
-    changeStatus.mutate(next)
+    changeStatus.mutate(next, { onSuccess: () => toast.success(t('Đã cập nhật trạng thái đơn {{code}}', { code })) })
   }
 
   const nextStatuses = NEXT_STATUSES[order.status]

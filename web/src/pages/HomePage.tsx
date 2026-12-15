@@ -5,16 +5,16 @@ import HomeBanner from '../components/HomeBanner.tsx'
 import ProductGrid from '../components/ProductGrid.tsx'
 import { useBanners, useCategories, useProducts } from '../lib/queries.ts'
 import type { Category } from '../lib/types.ts'
-import { ReturnIcon, ShieldIcon, TruckIcon } from '../components/Icons.tsx'
+import { RotateCcwIcon, ShieldCheckIcon, TruckIcon } from 'lucide-react'
 import { formatPrice } from '../lib/format.ts'
 import { FREE_SHIPPING_FROM } from '../lib/shipping.ts'
 import { tk } from '../i18n/index.ts'
 
 // The three promises shown under the banner (the shipping text follows the real rule)
 const PROMISES = [
-  { icon: ShieldIcon, title: tk('Chính hãng 100%'), text: tk('Bảo hành theo nhà sản xuất') },
+  { icon: ShieldCheckIcon, title: tk('Chính hãng 100%'), text: tk('Bảo hành theo nhà sản xuất') },
   { icon: TruckIcon, title: tk('Giao hàng nhanh'), text: tk('Miễn phí cho đơn từ {{price}}') },
-  { icon: ReturnIcon, title: tk('Đổi trả 30 ngày'), text: tk('Lỗi là đổi, không phiền hà') },
+  { icon: RotateCcwIcon, title: tk('Đổi trả 30 ngày'), text: tk('Lỗi là đổi, không phiền hà') },
 ]
 
 export default function HomePage() {

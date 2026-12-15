@@ -18,7 +18,12 @@ export class ChatService {
   async answer(input: ChatInput): Promise<ChatReply> {
     if (this.ai.enabled) {
       try {
-        return await this.ai.answer(input);
+        const reply = await this.ai.answer(input);
+        // Claude does not know the shop's Messenger / Zalo links: add them as buttons
+        const links = await this.rules.contactLinks(input);
+        return links.length > 0
+          ? { ...reply, links: [...(reply.links ?? []), ...links] }
+          : reply;
       } catch (error) {
         this.logger.warn(
           `Claude could not answer, using the rules: ${describeAiError(error)}`,

@@ -16,7 +16,7 @@ import { ProductImage } from './product-image.entity.js';
 import { ProductVariant } from './product-variant.entity.js';
 import { jsonTransformer } from '../../common/transformers.js';
 
-// Maps the existing Products table (database/schema.sql). One row per model,
+// Maps the existing Products table (src/database/migrations). One row per model,
 // e.g. "iPhone 17 Pro Max"; prices and stock live in ProductVariant.
 @Entity('Products')
 export class Product {
@@ -39,41 +39,36 @@ export class Product {
   @JoinColumn({ name: 'brandId' })
   brand: Relation<Brand>;
 
-  @Column({ type: 'nvarchar', length: 200 })
+  @Column({ type: 'varchar', length: 200 })
   name: string;
 
   @Column({ type: 'varchar', length: 220, unique: true })
   slug: string;
 
-  @Column({ type: 'nvarchar', length: 500, nullable: true })
+  @Column({ type: 'varchar', length: 500, nullable: true })
   shortDescription: string | null;
 
-  @Column({ type: 'nvarchar', length: 'MAX', nullable: true })
+  @Column({ type: 'text', nullable: true })
   description: string | null;
 
   // JSON text in the database, a plain object in TypeScript
-  @Column({
-    type: 'nvarchar',
-    length: 'MAX',
-    nullable: true,
-    transformer: jsonTransformer,
-  })
+  @Column({ type: 'text', nullable: true, transformer: jsonTransformer })
   specs: Record<string, string> | null;
 
-  @Column({ type: 'nvarchar', length: 500, nullable: true })
+  @Column({ type: 'varchar', length: 500, nullable: true })
   thumbnailUrl: string | null;
 
-  @Column({ type: 'bit', default: false })
+  @Column({ type: 'boolean', default: false })
   isFeatured: boolean;
 
-  @Column({ type: 'bit', default: true })
+  @Column({ type: 'boolean', default: true })
   isActive: boolean;
 
-  @CreateDateColumn({ type: 'datetime2' })
+  @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 
   // TypeORM sets this automatically every time the row is saved
-  @UpdateDateColumn({ type: 'datetime2' })
+  @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt: Date;
 
   // ONE product has MANY variants / images (the inverse side: creates no column)
